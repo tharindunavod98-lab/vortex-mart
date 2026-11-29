@@ -464,9 +464,7 @@ fetchDeals();
 
   const grid = document.getElementById("dealsGrid");
   if (grid) {
-    const obs = new MutationObserver(() => applyCurrencyToDom());
-    obs.observe(grid, { childList: true, subtree: true });
-  }
+    }
 
   document.addEventListener("click", (e) => {
     const cBtn = e.target.closest("#currencyToggleBtn");
@@ -546,8 +544,6 @@ fetchDeals();
     `;
   }
 
-  const obs = new MutationObserver(() => setTimeout(updateResultCount, 40));
-  obs.observe(grid, { childList: true, subtree: true, attributes: true });
   setTimeout(updateResultCount, 300);
 
   document.addEventListener("click", (e) => {
@@ -642,8 +638,6 @@ fetchDeals();
     });
   }
 
-  const obs = new MutationObserver(() => setTimeout(enhanceCardsWithShare, 60));
-  obs.observe(grid, { childList: true, subtree: true });
   setTimeout(enhanceCardsWithShare, 320);
 
   document.addEventListener("click", async (e) => {
@@ -726,11 +720,6 @@ fetchDeals();
     bar.insertAdjacentElement("afterend", wrap);
   }
 
-  const obs = new MutationObserver(() => {
-    ensureBudgetChips();
-    setTimeout(applyBudgetFilter, 50);
-  });
-  obs.observe(grid, { childList: true, subtree: true });
   setTimeout(() => {
     ensureBudgetChips();
     applyBudgetFilter();
@@ -758,4 +747,85 @@ fetchDeals();
       setTimeout(applyBudgetFilter, 60);
     }
   });
+})();
+
+
+/* === VOREX_SAFE_SYNC_V5: Loop-Free Debounced UI Sync === */
+(function initSafeUiSync() {
+  let syncing = false;
+  let timer = null;
+
+  function runOnce() {
+    if (syncing) return;
+    syncing = true;
+    try {
+      const grid = document.getElementById("dealsGrid");
+      if (!grid) return;
+
+      // 1. Ensure budget chips exist once
+      const bar = document.getElementById("vortexResultBar");
+      if (bar && !document.getElementById("vortexBudgetChips")) {
+        const wrap = document.createElement("div");
+        wrap.id = "vortexBudgetChips";
+        wrap.className = "vortex-budget-chips";
+        wrap.innerHTML = `
+          <button type="button" class="vortex-chip active" data-tier="all">All Prices</button>
+          <button type="button" class="vortex-chip" data-tier="under2k">Under Rs. 2,000</button>
+          <button type="button" class="vortex-chip" data-tier="2kplus">Rs. 2,000+</button>
+        `;
+        bar.insertAdjacentElement("afterend", wrap);
+      }
+
+      // 2. Ensure share button on cards once
+      const cards = grid.querySelectorAll(".deal-card, .card, article");
+      cards.forEach((card) => {
+        if (card.dataset.shareReady === "1") return;
+        card.dataset.shareReady = "1";
+
+        const titleEl = card.querySelector("h2, h3, .deal-title, .title");
+        const priceEl = card.querySelector(".price");
+        const linkEl = card.querySelector("a[href]");
+
+        const title = (titleEl?.textContent || "VOREX MART Pick").trim();
+        const price = (priceEl?.textContent || "").trim();
+        const href = linkEl?.getAttribute("href") || "/";
+        const fullUrl = new URL(href, window.location.origin).href;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "vortex-share-btn";
+        btn.textContent = "🔗 Share";
+        btn.title = "Copy deal link & summary";
+        btn.dataset.shareText = price ? `${title} (${price}) — ${fullUrl}` : `${title} — ${fullUrl}`;
+        btn.dataset.shareUrl = fullUrl;
+        btn.dataset.shareTitle = title;
+
+        const host = card.querySelector(".card-actions, .actions, .deal-footer") || card;
+        host.appendChild(btn);
+      });
+
+      // 3. Update visible count text cleanly
+      const countText = document.getElementById("vortexResultCount");
+      if (countText) {
+        const visibleCount = Array.from(cards).filter((c) => c.style.display !== "none").length;
+        countText.textContent = `Showing ${visibleCount} of ${cards.length} picks`;
+      }
+    } finally {
+      setTimeout(() => { syncing = false; }, 120);
+    }
+  }
+
+  function scheduleSync(delay = 180) {
+    clearTimeout(timer);
+    timer = setTimeout(runOnce, delay);
+  }
+
+  window.addEventListener("DOMContentLoaded", () => scheduleSync(200));
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".vortex-chip[data-tier], .cat-btn, #resetCatalogFiltersBtn")) {
+      scheduleSync(120);
+    }
+  });
+  // Bounded periodic check (every 1.5s, light & loop-free)
+  setInterval(runOnce, 1500);
 })();

@@ -1,11 +1,13 @@
 {
-  "pageViews": 2,
-  "outboundClicks": 0,
+  "pageViews": 7,
+  "outboundClicks": 1,
   "daily": {
     "2026-11-29": {
-      "views": 2,
-      "clicks": 0
+      "views": 7,
+      "clicks": 1
     }
   },
-  "itemClicks": {}
+  "itemClicks": {
+    "vm-mx1sqxyh-4knu": 1
+  }
 }
