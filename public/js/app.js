@@ -518,3 +518,80 @@ fetchDeals();
 
   setTimeout(applyCurrencyToDom, 250);
 })();
+
+
+/* === VOREX_WEB_TOOL_V2: Live Result Counter & Seller Showroom Pitch Helper === */
+(function initStorefrontWebTool() {
+  const grid = document.getElementById("dealsGrid");
+  if (!grid) return;
+
+  const counterBar = document.createElement("div");
+  counterBar.id = "vortexResultBar";
+  counterBar.className = "vortex-result-bar";
+  grid.parentNode.insertBefore(counterBar, grid);
+
+  function updateResultCount() {
+    const cards = Array.from(grid.querySelectorAll(".deal-card, .card, article"));
+    const visibleCount = cards.filter((el) => {
+      const style = window.getComputedStyle(el);
+      return style.display !== "none" && style.visibility !== "hidden" && el.offsetParent !== null;
+    }).length;
+    const totalCount = cards.length;
+    const label = totalCount > 0
+      ? `⚡ Showing ${visibleCount} of ${totalCount} curated VOREX MART items`
+      : "⚡ VOREX MART Curated Discovery Engine";
+    counterBar.innerHTML = `
+      <span>${label}</span>
+      <button type="button" id="resetCatalogFiltersBtn" class="vortex-mini-btn">Reset View</button>
+    `;
+  }
+
+  const obs = new MutationObserver(() => setTimeout(updateResultCount, 40));
+  obs.observe(grid, { childList: true, subtree: true, attributes: true });
+  setTimeout(updateResultCount, 300);
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#resetCatalogFiltersBtn")) {
+      const search = document.getElementById("searchInput");
+      if (search && search.value) {
+        search.value = "";
+        search.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      const allChip = document.querySelector('[data-category="all"], .cat-btn[data-cat="all"]');
+      if (allChip) allChip.click();
+      setTimeout(updateResultCount, 120);
+    }
+
+    if (e.target.closest("#partnerBtn")) {
+      setTimeout(() => {
+        const body = document.getElementById("quickModalBody");
+        if (!body || body.dataset.pitchReady) return;
+        body.dataset.pitchReady = "1";
+        const box = document.createElement("div");
+        box.style.marginTop = "12px";
+        box.style.paddingTop = "12px";
+        box.style.borderTop = "1px solid rgba(148,163,184,0.2)";
+        box.innerHTML = `
+          <div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:6px;">Quick Seller / Brand Listing Pitch</div>
+          <input id="pitchBrand" placeholder="Brand / Store Name" style="width:100%;margin-bottom:6px;padding:7px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:#0f172a;color:#f8fafc;font-size:12px;" />
+          <input id="pitchItem" placeholder="Product Name & Price (e.g. Chrono Watch - Rs. 4,500)" style="width:100%;margin-bottom:8px;padding:7px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:#0f172a;color:#f8fafc;font-size:12px;" />
+          <button type="button" id="copySellerPitchBtn" style="padding:7px 12px;border-radius:8px;border:none;background:#f59e0b;color:#090d16;font-weight:700;font-size:12px;cursor:pointer;">Copy Showroom Request</button>
+        `;
+        body.appendChild(box);
+      }, 60);
+    }
+
+    if (e.target.closest("#copySellerPitchBtn")) {
+      const brand = (document.getElementById("pitchBrand")?.value || "My Brand").trim();
+      const item = (document.getElementById("pitchItem")?.value || "Featured Product").trim();
+      const msg = `Hello VOREX MART, I would like to showcase "${item}" under "${brand}" in the VOREX MART storefront.`;
+      navigator.clipboard?.writeText(msg).catch(() => {});
+      const toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = "Seller showroom request copied to clipboard!";
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+    }
+  });
+})();
