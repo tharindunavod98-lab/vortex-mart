@@ -432,3 +432,89 @@ document.getElementById("topBtn").addEventListener("click", () => {
 });
 
 fetchDeals();
+
+
+/* === VOREX MART Global Currency (LKR <-> USD) & Partner Showcase === */
+(function initGlobalCommerceTools() {
+  const LKR_PER_USD = 295;
+  let activeCurrency = localStorage.getItem("VOREX_CURRENCY") || "LKR";
+
+  function applyCurrencyToDom() {
+    const btn = document.getElementById("currencyToggleBtn");
+    if (btn) btn.textContent = activeCurrency === "USD" ? "🌐 USD" : "🇱🇰 LKR";
+
+    document.querySelectorAll(".price, .compare-price").forEach((el) => {
+      const raw = el.textContent.trim();
+      if (!el.dataset.lkrOrig) {
+        if (raw.startsWith("Rs.")) el.dataset.lkrOrig = raw;
+      }
+      const orig = el.dataset.lkrOrig;
+      if (!orig) return;
+      if (activeCurrency === "LKR") {
+        el.textContent = orig;
+      } else {
+        const num = Number(orig.replace(/[^0-9.]/g, ""));
+        if (num > 0) {
+          const usd = (num / LKR_PER_USD).toFixed(2);
+          el.textContent = "$" + usd;
+        }
+      }
+    });
+  }
+
+  const grid = document.getElementById("dealsGrid");
+  if (grid) {
+    const obs = new MutationObserver(() => applyCurrencyToDom());
+    obs.observe(grid, { childList: true, subtree: true });
+  }
+
+  document.addEventListener("click", (e) => {
+    const cBtn = e.target.closest("#currencyToggleBtn");
+    if (cBtn) {
+      activeCurrency = activeCurrency === "LKR" ? "USD" : "LKR";
+      localStorage.setItem("VOREX_CURRENCY", activeCurrency);
+      applyCurrencyToDom();
+      const toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = activeCurrency === "USD"
+          ? "Showing global USD estimates (~295 LKR = $1)"
+          : "Showing Sri Lankan Rupees (LKR)";
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+    }
+
+    const pBtn = e.target.closest("#partnerBtn");
+    if (pBtn) {
+      const modal = document.getElementById("quickModal");
+      const body = document.getElementById("quickModalBody");
+      if (modal && body) {
+        body.innerHTML = `
+          <div style="padding:6px 2px;">
+            <div style="font-size:11px;letter-spacing:1.2px;color:#38bdf8;font-weight:700;text-transform:uppercase;">VOREX MART · GLOBAL DISCOVERY &amp; PARTNER DESK</div>
+            <h3 style="margin:6px 0 8px;font-size:18px;color:#f8fafc;">Curated Showroom for Brands &amp; Affiliate Partners</h3>
+            <p style="font-size:13px;color:#cbd5e1;line-height:1.55;margin-bottom:10px;">
+              VOREX MART connects high-intent local (Sri Lanka) and international shoppers with verified Daraz, AliExpress, and direct brand storefronts through transparent quality-vs-price curation.
+            </p>
+            <div style="display:grid;gap:8px;margin:10px 0 14px;font-size:12.5px;color:#e2e8f0;">
+              <div style="background:rgba(15,23,42,0.8);border:1px solid rgba(56,189,248,0.28);padding:10px 12px;border-radius:12px;">
+                <strong>✓ Multi-Region Ready:</strong> Instant LKR / USD price view, mobile-first 3D storefront, and SEO-indexed product catalog.
+              </div>
+              <div style="background:rgba(15,23,42,0.8);border:1px solid rgba(251,191,36,0.3);padding:10px 12px;border-radius:12px;">
+                <strong>✓ Brand-Safe Redirects:</strong> Strict HTTPS allowlist, transparent affiliate disclosure, and zero spam links.
+              </div>
+              <div style="background:rgba(15,23,42,0.8);border:1px solid rgba(34,197,94,0.3);padding:10px 12px;border-radius:12px;">
+                <strong>✓ Showroom Placements:</strong> Top Brand gold spotlight badges, flash deal drops, and social reel distribution.
+              </div>
+            </div>
+            <a href="/owner" style="display:inline-block;padding:9px 14px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;font-weight:600;font-size:13px;text-decoration:none;">Open Merchandising Desk →</a>
+          </div>
+        `;
+        modal.classList.remove("hidden");
+        modal.setAttribute("aria-hidden", "false");
+      }
+    }
+  });
+
+  setTimeout(applyCurrencyToDom, 250);
+})();

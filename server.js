@@ -370,7 +370,7 @@ app.post("/api/upload-image", (req, res) => {
     fs.mkdirSync(uploadDir, { recursive: true });
     const filename = "item-" + Date.now() + "." + ext;
     fs.writeFileSync(path.join(uploadDir, filename), Buffer.from(m[2], "base64"));
-    const fullUrl = req.protocol + "://" + req.get("host") + "/uploads/" + filename;
+    const fullUrl = "/uploads/" + filename;
     res.json({ url: fullUrl });
   } catch (err) {
     res.status(500).json({ error: err.message });
