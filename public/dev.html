@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOREX MART · Dev Traffic &amp; Commission View</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .dev-wrap { max-width: 920px; margin: 28px auto; padding: 0 16px 48px; }
+    .dev-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    .dev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .dev-card { background: rgba(15,23,42,0.78); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; padding: 14px 16px; }
+    .dev-label { font-size: 11.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; }
+    .dev-val { font-size: 24px; font-weight: 700; color: #f8fafc; margin-top: 6px; }
+    .dev-sub { font-size: 12px; color: #7dd3fc; margin-top: 4px; }
+    .dev-box { background: rgba(15,23,42,0.78); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    .dev-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(148,163,184,0.12); font-size: 13px; gap: 10px; }
+    .dev-row:last-child { border-bottom: none; }
+    .dev-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .dev-input { background: #090d16; border: 1px solid rgba(148,163,184,0.3); color: #f8fafc; padding: 8px 10px; border-radius: 9px; font-size: 13px; width: 140px; }
+    .dev-btn { background: #0284c7; color: #fff; border: none; padding: 8px 14px; border-radius: 9px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+    .dev-btn.secondary { background: rgba(30,41,59,0.9); border: 1px solid rgba(148,163,184,0.3); }
+    .dev-note { font-size: 12px; color: #94a3b8; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="dev-wrap">
+    <div class="dev-top">
+      <div>
+        <h1 style="margin:0;font-size:20px;color:#f8fafc;">Developer Traffic &amp; Commission Estimator</h1>
+        <div class="dev-note">Real page hits &amp; outbound click counts + estimated commission potential. Note: There is no in-app money vault; actual affiliate payouts settle via partner platforms (e.g., Daraz / AliExpress).</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <a href="/" class="dev-btn secondary" style="text-decoration:none;">Storefront</a>
+        <a href="/owner" class="dev-btn secondary" style="text-decoration:none;">Owner Desk</a>
+      </div>
+    </div>
+
+    <div id="authBox" class="dev-box">
+      <div style="font-weight:600;margin-bottom:8px;color:#f8fafc;">Enter PIN to View Developer Stats</div>
+      <div class="dev-controls">
+        <input id="devPin" type="password" class="dev-input" placeholder="Developer / Staff PIN" style="width:200px;" />
+        <button id="devLoginBtn" class="dev-btn" type="button">Unlock Stats</button>
+      </div>
+      <div id="devMsg" class="dev-note" style="margin-top:8px;color:#f87171;"></div>
+    </div>
+
+    <div id="statsPanel" style="display:none;">
+      <div class="dev-grid">
+        <div class="dev-card">
+          <div class="dev-label">Storefront Page Hits</div>
+          <div id="statPageViews" class="dev-val">0</div>
+          <div id="statTodayHits" class="dev-sub">Today: 0 hits</div>
+        </div>
+        <div class="dev-card">
+          <div class="dev-label">Outbound Deal Clicks</div>
+          <div id="statClicks" class="dev-val">0</div>
+          <div id="statTodayClicks" class="dev-sub">Today: 0 clicks</div>
+        </div>
+        <div class="dev-card">
+          <div class="dev-label">Est. Click Value (LKR)</div>
+          <div id="statEstLkr" class="dev-val">Rs. 0</div>
+          <div id="statEstUsd" class="dev-sub">~$0.00 USD (est.)</div>
+        </div>
+      </div>
+
+      <div class="dev-box">
+        <div style="font-weight:600;color:#f8fafc;margin-bottom:6px;">Commission Estimate Assumptions</div>
+        <div class="dev-note">Set your expected average commission per outbound click (in LKR) to estimate potential earnings from traffic volume.</div>
+        <div class="dev-controls">
+          <label class="dev-note">Est. LKR / Click:</label>
+          <input id="rateInput" type="number" min="0" step="1" class="dev-input" value="15" />
+          <button id="refreshBtn" class="dev-btn" type="button">Refresh Stats</button>
+        </div>
+      </div>
+
+      <div class="dev-box">
+        <div style="font-weight:600;color:#f8fafc;margin-bottom:8px;">Top Clicked Items</div>
+        <div id="topItemsList" class="dev-note">No outbound clicks recorded yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "VOREX_AUTH_TOKEN";
+    const RATE_KEY = "VOREX_EST_LKR_PER_CLICK";
+    const rateInput = document.getElementById("rateInput");
+    rateInput.value = localStorage.getItem(RATE_KEY) || "15";
+
+    function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
+
+    async function loadStats() {
+      const token = getToken();
+      if (!token) return;
+      const res = await fetch("/api/dev/stats", {
+        headers: { Authorization: "Bearer " + token }
+      });
+      if (!res.ok) {
+        document.getElementById("authBox").style.display = "block";
+        document.getElementById("statsPanel").style.display = "none";
+        return;
+      }
+      const data = await res.json();
+      document.getElementById("authBox").style.display = "none";
+      document.getElementById("statsPanel").style.display = "block";
+
+      const rate = Math.max(0, Number(rateInput.value) || 0);
+      localStorage.setItem(RATE_KEY, String(rate));
+
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const today = data.daily?.[todayKey] || { views: 0, clicks: 0 };
+      const estLkr = Math.round((data.outboundClicks || 0) * rate);
+      const estUsd = (estLkr / 295).toFixed(2);
+
+      document.getElementById("statPageViews").textContent = String(data.pageViews || 0);
+      document.getElementById("statTodayHits").textContent = "Today: " + (today.views || 0) + " hits";
+      document.getElementById("statClicks").textContent = String(data.outboundClicks || 0);
+      document.getElementById("statTodayClicks").textContent = "Today: " + (today.clicks || 0) + " clicks";
+      document.getElementById("statEstLkr").textContent = "Rs. " + estLkr.toLocaleString();
+      document.getElementById("statEstUsd").textContent = "~$" + estUsd + " USD (est.)";
+
+      const listEl = document.getElementById("topItemsList");
+      const entries = Object.entries(data.itemClicks || {}).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) {
+        listEl.innerHTML = "<div class="dev-note">No outbound clicks recorded yet.</div>";
+      } else {
+        listEl.innerHTML = entries.slice(0, 8).map(([id, cnt]) =>
+          "<div class="dev-row"><span>Item ID: <code>" + id + "</code></span><strong>" + cnt + " clicks</strong></div>"
+        ).join("");
+      }
+    }
+
+    document.getElementById("devLoginBtn").addEventListener("click", async () => {
+      const pin = document.getElementById("devPin").value.trim();
+      const msg = document.getElementById("devMsg");
+      msg.textContent = "";
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin })
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.token) {
+        msg.textContent = out.error || "Invalid PIN.";
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, out.token);
+      loadStats();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadStats);
+    rateInput.addEventListener("change", loadStats);
+
+    if (getToken()) loadStats();
+  </script>
+</body>
+</html>

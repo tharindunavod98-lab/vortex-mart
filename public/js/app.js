@@ -679,3 +679,83 @@ fetchDeals();
     showShareToast("Deal link & summary copied!");
   });
 })();
+
+
+/* === VOREX_BUDGET_FILTER_V4: One-Tap Price Tier Filter Chips === */
+(function initBudgetQuickFilter() {
+  const grid = document.getElementById("dealsGrid");
+  if (!grid) return;
+
+  let activeTier = "all";
+
+  function parseCardPrice(card) {
+    const priceEl = card.querySelector(".price");
+    if (!priceEl) return null;
+    const raw = (priceEl.dataset.lkrOrig || priceEl.textContent || "").replace(/[^0-9.]/g, "");
+    const val = Number(raw);
+    return Number.isFinite(val) && val > 0 ? val : null;
+  }
+
+  function applyBudgetFilter() {
+    const cards = grid.querySelectorAll(".deal-card, .card, article");
+    cards.forEach((card) => {
+      if (card.dataset.hiddenBySearch === "1" || card.dataset.hiddenByCat === "1") return;
+      const price = parseCardPrice(card);
+      let show = true;
+      if (activeTier === "under2k") {
+        show = price !== null && price < 2000;
+      } else if (activeTier === "2kplus") {
+        show = price !== null && price >= 2000;
+      }
+      card.style.display = show ? "" : "none";
+    });
+  }
+
+  function ensureBudgetChips() {
+    const bar = document.getElementById("vortexResultBar");
+    if (!bar || document.getElementById("vortexBudgetChips")) return;
+
+    const wrap = document.createElement("div");
+    wrap.id = "vortexBudgetChips";
+    wrap.className = "vortex-budget-chips";
+    wrap.innerHTML = `
+      <button type="button" class="vortex-chip ${activeTier === "all" ? "active" : ""}" data-tier="all">All Prices</button>
+      <button type="button" class="vortex-chip ${activeTier === "under2k" ? "active" : ""}" data-tier="under2k">Under Rs. 2,000</button>
+      <button type="button" class="vortex-chip ${activeTier === "2kplus" ? "active" : ""}" data-tier="2kplus">Rs. 2,000+</button>
+    `;
+    bar.insertAdjacentElement("afterend", wrap);
+  }
+
+  const obs = new MutationObserver(() => {
+    ensureBudgetChips();
+    setTimeout(applyBudgetFilter, 50);
+  });
+  obs.observe(grid, { childList: true, subtree: true });
+  setTimeout(() => {
+    ensureBudgetChips();
+    applyBudgetFilter();
+  }, 350);
+
+  document.addEventListener("click", (e) => {
+    const chip = e.target.closest(".vortex-chip[data-tier]");
+    if (chip) {
+      activeTier = chip.dataset.tier || "all";
+      document.querySelectorAll(".vortex-chip[data-tier]").forEach((el) => {
+        el.classList.toggle("active", el.dataset.tier === activeTier);
+      });
+      applyBudgetFilter();
+      setTimeout(() => {
+        const resetBtn = document.getElementById("resetCatalogFiltersBtn");
+        if (resetBtn && activeTier === "all") resetBtn.click();
+      }, 20);
+    }
+
+    if (e.target.closest("#resetCatalogFiltersBtn")) {
+      activeTier = "all";
+      document.querySelectorAll(".vortex-chip[data-tier]").forEach((el) => {
+        el.classList.toggle("active", el.dataset.tier === "all");
+      });
+      setTimeout(applyBudgetFilter, 60);
+    }
+  });
+})();

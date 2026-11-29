@@ -22,6 +22,13 @@ app.use("/uploads", (req, res, next) => {
   res.setHeader("Cache-Control", "public, max-age=86400");
   next();
 });
+/* === VOREX_PAGEVIEW_MIDDLEWARE: Count real "/" document hits before static handler === */
+app.use((req, res, next) => {
+  if (req.method === "GET" && (req.path === "/" || req.path === "/index.html")) {
+    try { recordTelemetryEvent("view"); } catch (_) {}
+  }
+  next();
+});
 app.use(express.static(PUBLIC_DIR));
 
 function ensureDataFile() {
@@ -336,7 +343,50 @@ app.delete("/api/deals/:id", requireAuthorized, (req, res) => {
   res.json({ ok: true, deletedId: id });
 });
 
-app.get("/go/:id", (req, res) => {
+
+/* === VOREX_TELEMETRY: Clean Page & Outbound Click Counter === */
+const TELEMETRY_FILE = path.join(__dirname, "data", "telemetry.json");
+function readTelemetry() {
+  try {
+    return JSON.parse(fs.readFileSync(TELEMETRY_FILE, "utf8"));
+  } catch (_) {
+    return { pageViews: 0, outboundClicks: 0, daily: {}, itemClicks: {} };
+  }
+}
+function recordTelemetryEvent(kind, itemId) {
+  const t = readTelemetry();
+  const day = new Date().toISOString().slice(0, 10);
+  if (!t.daily[day]) t.daily[day] = { views: 0, clicks: 0 };
+  if (kind === "view") {
+    t.pageViews = (t.pageViews || 0) + 1;
+    t.daily[day].views += 1;
+  } else if (kind === "click") {
+    t.outboundClicks = (t.outboundClicks || 0) + 1;
+    t.daily[day].clicks += 1;
+    if (itemId) {
+      t.itemClicks[itemId] = (t.itemClicks[itemId] || 0) + 1;
+    }
+  }
+  fs.writeFileSync(TELEMETRY_FILE, JSON.stringify(t, null, 2), "utf8");
+}
+
+app.get("/dev", (req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "dev.html"));
+});
+
+app.get("/api/dev/stats", requireAuthorized, (req, res) => {
+  const t = readTelemetry();
+  let itemTitles = {};
+  try {
+    const cat = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+    for (const it of cat) {
+      if (it && it.id) itemTitles[it.id] = it.title || it.id;
+    }
+  } catch (_) {}
+  res.json({ ...t, itemTitles });
+});
+
+app.get("/go/:id", (req, res) => { recordTelemetryEvent("click", req.params.id);
   const id = String(req.params.id || "").trim();
   const items = readItems();
   const idx = items.findIndex((x) => x.id === id);
