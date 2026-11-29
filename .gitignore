@@ -4,3 +4,4 @@ node_modules/
 *.bak*
 watch-clean.jpg
 watch-data-url.txt
+*.speedbak
