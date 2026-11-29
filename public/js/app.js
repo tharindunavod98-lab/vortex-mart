@@ -595,3 +595,87 @@ fetchDeals();
     }
   });
 })();
+
+
+/* === VOREX_QUICK_SHARE_V3: One-Tap Deal Link & Summary Share Tool === */
+(function initQuickShareTool() {
+  const grid = document.getElementById("dealsGrid");
+  if (!grid) return;
+
+  function showShareToast(msg) {
+    const toast = document.getElementById("toast");
+    if (toast) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2300);
+    }
+  }
+
+  function enhanceCardsWithShare() {
+    const cards = grid.querySelectorAll(".deal-card, .card, article");
+    cards.forEach((card) => {
+      if (card.dataset.shareReady) return;
+      card.dataset.shareReady = "1";
+
+      const titleEl = card.querySelector("h2, h3, .deal-title, .title");
+      const priceEl = card.querySelector(".price");
+      const linkEl = card.querySelector("a[href]");
+
+      const title = (titleEl?.textContent || "VOREX MART Pick").trim();
+      const price = (priceEl?.textContent || "").trim();
+      const href = linkEl?.getAttribute("href") || "/";
+      const fullUrl = new URL(href, window.location.origin).href;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "vortex-share-btn";
+      btn.textContent = "🔗 Share";
+      btn.title = "Copy deal link & summary";
+      btn.dataset.shareText = price
+        ? `${title} (${price}) — ${fullUrl}`
+        : `${title} — ${fullUrl}`;
+      btn.dataset.shareUrl = fullUrl;
+      btn.dataset.shareTitle = title;
+
+      const actionHost = card.querySelector(".card-actions, .actions, .deal-footer") || card;
+      actionHost.appendChild(btn);
+    });
+  }
+
+  const obs = new MutationObserver(() => setTimeout(enhanceCardsWithShare, 60));
+  obs.observe(grid, { childList: true, subtree: true });
+  setTimeout(enhanceCardsWithShare, 320);
+
+  document.addEventListener("click", async (e) => {
+    const shareBtn = e.target.closest(".vortex-share-btn");
+    if (!shareBtn) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const text = shareBtn.dataset.shareText || window.location.href;
+    const url = shareBtn.dataset.shareUrl || window.location.href;
+    const title = shareBtn.dataset.shareTitle || "VOREX MART";
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        showShareToast("Shared deal!");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showShareToast("Deal link & summary copied!");
+  });
+})();
