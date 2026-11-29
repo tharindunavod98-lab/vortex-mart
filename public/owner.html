@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOREX MART — Developer &amp; Authorized Desk</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .desk-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .desk-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+    }
+    .field input,
+    .field select {
+      padding: 9px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 13px;
+      background: #ffffff;
+      color: #111827;
+    }
+    .btn-primary {
+      border: 0;
+      background: #ef4444;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f4f6;
+      flex-wrap: wrap;
+    }
+    .item-row:last-child {
+      border-bottom: 0;
+    }
+    .status-msg {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <main class="wrap">
+      <div class="desk-top">
+        <div>
+          <h1 style="margin:0;font-size:20px;">🔐 VOREX MART — Authorized Entry Desk</h1>
+          <p class="sub-meta" style="margin:2px 0 0;">Developer &amp; authorized staff only. Public visitors can only browse the storefront.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a href="/" class="btn-secondary">🛍️ View Store</a>
+          <button id="logoutBtn" class="btn-secondary" type="button" style="display:none;">🚪 Lock</button>
+        </div>
+      </div>
+
+      <section id="authCard" class="desk-card">
+        <h2 style="margin:0 0 6px;font-size:16px;">Developer / Authorized Staff PIN Login</h2>
+        <p class="sub-meta" style="margin:0 0 12px;">Enter your assigned PIN to unlock item entry, affiliate links, and click analytics.</p>
+        <form id="loginForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN" required style="padding:9px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;min-width:160px;" />
+          <button class="btn-primary" type="submit">Unlock Desk</button>
+        </form>
+        <div id="authMsg" class="status-msg" style="color:#b91c1c;"></div>
+      </section>
+
+      <div id="deskPanel" style="display:none;">
+        <section class="desk-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <h2 id="formHeading" style="margin:0;font-size:16px;">➕ Add Store / Affiliate Item</h2>
+            <span id="roleBadge" class="choice-pill">Authorized</span>
+          </div>
+
+          <form id="itemForm">
+            <input type="hidden" id="editId" />
+            <div class="grid-2">
+              <div class="field">
+                <label for="titleInput">Item Title *</label>
+                <input id="titleInput" type="text" required placeholder="e.g. Oversized Cotton Hoodie" />
+              </div>
+              <div class="field">
+                <label for="listingTypeInput">Listing Mode</label>
+                <select id="listingTypeInput">
+                  <option value="affiliate">🤝 Affiliate Drop (Tracked Link)</option>
+                  <option value="shop">🛍️ Direct Store Item</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="categoryInput">Category</label>
+                <select id="categoryInput">
+                  <option value="apparel">👕 Apparel / ඇඳුම්</option>
+                  <option value="perfume">🧴 Perfume</option>
+                  <option value="shoes">👟 Shoes</option>
+                  <option value="watch">⌚ Watch</option>
+                  <option value="essentials">🧺 Necessary Items</option>
+                  <option value="tech">🎧 Tech &amp; EDC</option>
+                  <option value="home">🖥️ Workspace</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="merchantInput">Merchant / Partner Name</label>
+                <input id="merchantInput" type="text" placeholder="e.g. VOREX Partner / AliExpress" />
+              </div>
+              <div class="field">
+                <label for="priceInput">Sale Price *</label>
+                <input id="priceInput" type="number" step="0.01" min="0" required placeholder="14.99" />
+              </div>
+              <div class="field">
+                <label for="compareAtInput">Compare-At Price</label>
+                <input id="compareAtInput" type="number" step="0.01" min="0" placeholder="29.99" />
+              </div>
+              <div class="field">
+                <label for="currencyInput">Currency</label>
+                <select id="currencyInput">
+                  <option value="USD">USD ($)</option>
+                  <option value="LKR">LKR (Rs.)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="discountInput">Badge / Discount</label>
+                <input id="discountInput" type="text" placeholder="-50% or HOT" />
+              </div>
+              <div class="field">
+                <label for="sizesInput">Sizes (comma-separated)</label>
+                <input id="sizesInput" type="text" placeholder="S, M, L, XL or 40, 41, 42" />
+              </div>
+              <div class="field">
+                <label for="couponInput">Coupon Code</label>
+                <input id="couponInput" type="text" placeholder="VOREX10" />
+              </div>
+              <div class="field">
+                <label for="shippingInput">Delivery / Info Tag</label>
+                <input id="shippingInput" type="text" placeholder="Free shipping / Islandwide" />
+              </div>
+              <div class="field">
+      <label for="ordersInput">Popularity / Sold Tag</label>
+      <input id="ordersInput" type="text" placeholder="1.5K+ sold or New drop" />
+    </div>
+    <div class="field">
+      <label for="brandNameInput">Brand Name (Spotlight)</label>
+      <input id="brandNameInput" type="text" placeholder="e.g. Arabica Aura / Casio / Anker" />
+    </div>
+    <div class="field">
+      <label for="tierBadgeInput">Quality &amp; Value Tier</label>
+      <select id="tierBadgeInput">
+        <option value="Top Brand Pick">🏆 Top Brand Pick (Highlighted)</option>
+        <option value="Best Quality & Value">⭐ Best Quality &amp; Value</option>
+        <option value="Similar Budget Pick">💡 Similar Budget Pick</option>
+      </select>
+    </div>
+    <div class="field" style="grid-column:1 / -1;">
+      <label for="qualityNoteInput">Price &amp; Quality Difference Note (Shown to Customer)</label>
+      <input id="qualityNoteInput" type="text" placeholder="e.g. Higher build & finish than budget clones; clear price & seller transparency." />
+    </div>
+            </div>
+
+            <div class="field">
+              <label for="imageInput">Image URL (https://...)</label>
+              <input id="imageInput" type="url" placeholder="https://images.unsplash.com/..." />
+              <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                <input id="galleryFileInput" type="file" accept="image/*" style="display:none;" />
+                <button type="button" id="pickGalleryBtn" style="padding:7px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;">📷 Choose Photo from Gallery</button>
+                <span id="uploadStatus" style="font-size:12px;color:#94a3b8;"></span>
+              </div>
+              <img id="imagePreview" src="" alt="" style="display:none;margin-top:8px;max-height:110px;border-radius:8px;border:1px solid #334155;" />
+            </div>
+
+            <div class="field">
+              <label for="affiliateUrlInput">Affiliate / Product Destination URL (https://...) *</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input id="affiliateUrlInput" type="url" required placeholder="Paste Daraz or AliExpress product URL (https://...)" style="flex:1;min-width:220px;" />
+      <button id="autoFillLinkBtn" type="button" class="btn-secondary">⚡ Auto-Fill from Link</button>
+    </div>
+    <div id="importStatus" style="font-size:12px;color:#047857;font-weight:700;margin-top:4px;"></div>
+            </div>
+
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin-bottom:12px;">
+              <input id="flashInput" type="checkbox" /> Mark as ⚡ Flash Sale
+            </label>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="submitBtn" class="btn-primary" type="submit">Save Item</button>
+              <button id="cancelEditBtn" class="btn-secondary" type="button" style="display:none;">Cancel Edit</button>
+            </div>
+            <div id="formMsg" class="status-msg"></div>
+          </form>
+        </section>
+
+        <section class="desk-card">
+          <h2 style="margin:0 0 8px;font-size:16px;">📦 Catalog &amp; Affiliate Click Analytics</h2>
+          <div id="catalogList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/owner.js"></script>
+
+<script>
+(function(){
+  const btn = document.getElementById("pickGalleryBtn");
+  const fileIn = document.getElementById("galleryFileInput");
+  const urlIn = document.getElementById("imageInput");
+  const statusEl = document.getElementById("uploadStatus");
+  const prevEl = document.getElementById("imagePreview");
+  if (!btn || !fileIn || !urlIn) return;
+
+  btn.addEventListener("click", () => fileIn.click());
+  fileIn.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    statusEl.textContent = "Processing photo...";
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = async function() {
+        const maxSide = 900;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL("image/jpeg", 0.85);
+        try {
+          const res = await fetch("/api/upload-image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dataUrl: compressed })
+          });
+          const data = await res.json();
+          if (data.url) {
+            urlIn.value = data.url;
+            prevEl.src = data.url;
+            prevEl.style.display = "block";
+            statusEl.textContent = "Photo uploaded ✅";
+          } else {
+            statusEl.textContent = "Error: " + (data.error || "Upload failed");
+          }
+        } catch (err) {
+          statusEl.textContent = "Upload error: " + err.message;
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+})();
+</script>
+</body>
+</html>

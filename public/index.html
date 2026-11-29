@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOREX MART — Smart Storefront + Partner &amp; Affiliate Drops</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="searchInput" type="search" placeholder="Search items, brands, codes..." autocomplete="off" />
+      </div>
+      <a href="/owner" class="stats-pill" title="Developer &amp; Authorized Staff Desk">🔐 Desk</a>
+    </header>
+
+    <main class="wrap">
+      <section class="vortex-3d-hero" id="vortexHero" aria-label="VOREX MART 3D Showcase">
+        <div class="vortex-clouds" aria-hidden="true">
+          <div class="cloud cloud-1"></div>
+          <div class="cloud cloud-2"></div>
+          <div class="cloud cloud-3"></div>
+        </div>
+        <div class="vortex-3d-stage" id="vortexStage">
+          <div class="vortex-3d-badge">⚡ VERIFIED DROPS · DARAZ &amp; ALIEXPRESS</div>
+          <h1 class="vortex-3d-title" data-text="VOREX MART">VOREX MART</h1>
+          <p class="vortex-3d-sub" id="heroTagline">Smart Storefront + Partner &amp; Affiliate Drops</p>
+        </div>
+      </section>
+
+      <div class="disclosure-bar" id="disclosureBar">
+        VOREX MART Notice: Direct store picks &amp; partner affiliate links; partner links may earn a commission at no extra cost.
+      </div>
+
+      <nav class="chip-row" id="modeNav" aria-label="Listing Mode">
+        <button class="cat-chip active" data-mode="all" type="button">🌐 All Picks</button>
+        <button class="cat-chip" data-mode="affiliate" type="button">🤝 Affiliate Drops</button>
+        <button class="cat-chip" data-mode="shop" type="button">🛍️ Direct Shop</button>
+        <button class="cat-chip" data-mode="top_brand" type="button">🏆 Top Brands</button>
+      </nav>
+
+      <nav class="chip-row" id="categoryNav" aria-label="Categories"></nav>
+
+      <div class="toolbar">
+        <div class="toolbar-right">
+          <button id="galleryToggleBtn" class="cat-chip" type="button">🖼️ Gallery</button>
+          <select id="sortSelect" class="select-control" aria-label="Sort items">
+            <option value="newest">Featured</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="clicks_desc">Most Popular</option>
+          </select>
+        </div>
+      </div>
+
+      <section class="flash-banner" aria-label="Hot Drops">
+        <div>
+          <span class="flash-tag">⚡ VOREX MART LIVE DROPS</span>
+          <h2>Top Brands, Smart Finds &amp; Hot Drops</h2>
+          <p>Select sizes on apparel/shoes, copy partner coupons, or open affiliate links directly.</p>
+        </div>
+        <div class="timer-box">
+          <span>ENDS IN</span>
+          <strong id="countdown">03:18:40</strong>
+        </div>
+      </section>
+
+      <section id="dealsGrid" class="grid"></section>
+    </main>
+  </div>
+
+  <div id="toast" style="position:fixed;bottom:74px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 16px;border-radius:999px;font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity 0.2s;z-index:60;"></div>
+
+  <dialog id="quickModal" class="modal">
+    <div class="modal-card" id="quickModalBody"></div>
+  </dialog>
+
+  <nav class="bottom-nav" aria-label="Bottom Navigation">
+    <button class="bnav-btn active" data-filter="all" type="button">🏠<span>Shop</span></button>
+    <button class="bnav-btn" data-filter="flash" type="button">⚡<span>Flash Sale</span></button>
+    <button class="bnav-btn" id="topBtn" type="button">⬆️<span>Top</span></button>
+  </nav>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

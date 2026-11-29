@@ -1,0 +1,434 @@
+
+function buildStoreCaption(deal) {
+  const priceStr = formatMoney(deal.price, deal.currency);
+  const src = deal.sourcePlatform || deal.merchant || "Partner";
+  const tier = deal.tierBadge ? " · " + deal.tierBadge : "";
+  const note = deal.qualityNote ? "\n✨ " + deal.qualityNote : "";
+  const link = window.location.origin + deal.goPath;
+  return "🔥 " + deal.title + "\n💰 " + priceStr + " (" + src + tier + ")" + note + "\n👉 Check it out: " + link + "\n#VorexMart #DealsSL";
+}
+
+const FALLBACK_IMG =
+  "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80";
+
+const state = {
+  mode: "all",
+  category: "all",
+  sort: "newest",
+  q: "",
+  categories: [],
+  deals: []
+};
+
+const els = {
+  searchInput: document.getElementById("searchInput"),
+  sortSelect: document.getElementById("sortSelect"),
+  categoryNav: document.getElementById("categoryNav"),
+  dealsGrid: document.getElementById("dealsGrid"),
+  quickModal: document.getElementById("quickModal"),
+  quickModalBody: document.getElementById("quickModalBody"),
+  countdown: document.getElementById("countdown"),
+  toast: document.getElementById("toast"),
+  hero: document.getElementById("vortexHero"),
+  stage: document.getElementById("vortexStage"),
+  galleryToggleBtn: document.getElementById("galleryToggleBtn")
+};
+
+let toastTimer;
+function showToast(msg) {
+  els.toast.textContent = msg;
+  els.toast.style.opacity = "1";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    els.toast.style.opacity = "0";
+  }, 2200);
+}
+
+// Interactive 3D tilt on VOREX MART showcase
+if (els.hero && els.stage) {
+  const handleTilt = (clientX, clientY) => {
+    const rect = els.hero.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((clientY - rect.top) / rect.height) * 2 - 1;
+    els.stage.style.setProperty("--tilt-y", `${(nx * 10).toFixed(1)}deg`);
+    els.stage.style.setProperty("--tilt-x", `${(-ny * 9).toFixed(1)}deg`);
+  };
+  els.hero.addEventListener("pointermove", (e) => handleTilt(e.clientX, e.clientY));
+  els.hero.addEventListener("pointerleave", () => {
+    els.stage.style.setProperty("--tilt-y", "-5deg");
+    els.stage.style.setProperty("--tilt-x", "6deg");
+  });
+}
+
+let secondsLeft = 3 * 3600 + 18 * 60 + 40;
+setInterval(() => {
+  if (secondsLeft > 0) secondsLeft--;
+  const h = String(Math.floor(secondsLeft / 3600)).padStart(2, "0");
+  const m = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, "0");
+  const s = String(secondsLeft % 60).padStart(2, "0");
+  if (els.countdown) els.countdown.textContent = `${h}:${m}:${s}`;
+}, 1000);
+
+function formatMoney(amount, currency) {
+  const num = Number(amount || 0);
+  if (currency === "LKR") {
+    return `Rs. ${num.toLocaleString("en-LK", { maximumFractionDigits: 0 })}`;
+  }
+  return `$${num.toFixed(2)}`;
+}
+
+async function copyTextSafe(text, toastMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(toastMsg);
+  } catch {
+    showToast(text);
+  }
+}
+
+async function fetchDeals() {
+  const params = new URLSearchParams({
+    mode: state.mode,
+    category: state.category,
+    sort: state.sort,
+    q: state.q
+  });
+  const res = await fetch(`/api/deals?${params.toString()}`);
+  if (!res.ok) return;
+  const data = await res.json();
+  if (data.storeConfig) {
+    document.title = `${data.storeConfig.brandName} — ${data.storeConfig.tagline}`;
+    const tagline = document.getElementById("heroTagline");
+    const notice = document.getElementById("disclosureBar");
+    if (tagline && data.storeConfig.tagline) tagline.textContent = data.storeConfig.tagline;
+    if (notice && data.storeConfig.notice) notice.textContent = data.storeConfig.notice;
+  }
+  state.categories = data.categories || [];
+  const rawDeals = data.deals || [];
+  state.deals = state.mode === "top_brand"
+    ? rawDeals.filter((d) => (d.tierBadge || "").toLowerCase().includes("top brand") || Boolean((d.brandName || "").trim()))
+    : rawDeals;
+  if (state.q && state.q.trim()) {
+    document.title = state.q.trim() + " — VOREX MART";
+  } else if (data.storeConfig && data.storeConfig.brandName) {
+    document.title = data.storeConfig.brandName + " — " + (data.storeConfig.tagline || "Smart Storefront");
+  }
+  renderCategories();
+  renderDeals();
+}
+
+function renderCategories() {
+  els.categoryNav.replaceChildren();
+  for (const cat of state.categories) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cat-chip${cat.id === state.category ? " active" : ""}`;
+    btn.textContent = cat.label;
+    btn.addEventListener("click", () => {
+      state.category = cat.id;
+      fetchDeals();
+    });
+    els.categoryNav.appendChild(btn);
+  }
+}
+
+async function shareDeal(deal) {
+  const shareUrl = `${window.location.origin}${deal.goPath}`;
+  const shareText = `${deal.title} — ${formatMoney(deal.price, deal.currency)}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: deal.title, text: shareText, url: shareUrl });
+      return;
+    } catch {
+      // Fallback to clipboard copy
+    }
+  }
+  await copyTextSafe(`${shareText}\n${shareUrl}`, "✅ Link copied!");
+}
+
+function openQuickView(deal) {
+  els.quickModalBody.replaceChildren();
+
+  const head = document.createElement("div");
+  head.className = "modal-head";
+  const badge = document.createElement("span");
+  badge.className = `choice-pill${deal.listingType === "affiliate" ? " affiliate-pill" : ""}`;
+  badge.textContent =
+    deal.listingType === "affiliate"
+      ? `Affiliate · ${deal.merchant || "Partner"}`
+      : `Direct Shop · ${deal.merchant || "VOREX MART"}`;
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "icon-close";
+  closeBtn.textContent = "✕";
+  closeBtn.onclick = () => els.quickModal.close();
+  head.append(badge, closeBtn);
+
+  const img = document.createElement("img");
+  img.src = deal.image;
+  img.alt = deal.title;
+  img.onerror = () => {
+    img.src = FALLBACK_IMG;
+  };
+  img.style.cssText =
+    "width:100%;height:210px;object-fit:cover;border-radius:12px;margin-bottom:10px;";
+
+  const title = document.createElement("h3");
+  title.style.cssText = "margin:0 0 6px;font-size:15.5px;";
+  title.textContent = deal.title;
+
+  const meta = document.createElement("p");
+  meta.className = "sub-meta";
+  meta.textContent = `★ ${deal.rating} · ${deal.orders} · ${deal.shipping}`;
+
+  const priceRow = document.createElement("div");
+  priceRow.className = "price-box";
+  const now = document.createElement("span");
+  now.className = "now-price";
+  now.textContent = formatMoney(deal.price, deal.currency);
+  const was = document.createElement("span");
+  was.className = "was-price";
+  was.textContent = formatMoney(deal.compareAt, deal.currency);
+  priceRow.append(now, was);
+
+  els.quickModalBody.append(head, img, title, meta, priceRow);
+
+  if (Array.isArray(deal.sizes) && deal.sizes.length) {
+    const sizeRow = document.createElement("div");
+    sizeRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;";
+    for (const sz of deal.sizes) {
+      const sChip = document.createElement("button");
+      sChip.type = "button";
+      sChip.className = "cat-chip";
+      sChip.textContent = sz;
+      sChip.onclick = () => {
+        sizeRow.querySelectorAll(".cat-chip").forEach((b) => b.classList.remove("active"));
+        sChip.classList.add("active");
+        showToast(`Selected size: ${sz}`);
+      };
+      sizeRow.appendChild(sChip);
+    }
+    els.quickModalBody.appendChild(sizeRow);
+  }
+
+  if (deal.coupon) {
+    const cBtn = document.createElement("button");
+    cBtn.type = "button";
+    cBtn.className = "cat-chip active";
+    cBtn.style.marginBottom = "10px";
+    cBtn.textContent = `🎟️ Copy Coupon: ${deal.coupon}`;
+    cBtn.onclick = () => copyTextSafe(deal.coupon, `🎟️ Code ${deal.coupon} copied!`);
+    els.quickModalBody.appendChild(cBtn);
+  }
+
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;gap:8px;";
+
+  const cta = document.createElement("a");
+  cta.className = "cta-link";
+  cta.style.padding = "11px";
+  cta.href = deal.goPath;
+  cta.target = "_blank";
+  cta.rel = "nofollow sponsored noopener noreferrer";
+  cta.textContent = deal.listingType === "affiliate" ? "Open Affiliate Deal →" : "Shop Now →";
+
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "info-btn";
+  copyBtn.style.padding = "0 14px";
+  copyBtn.textContent = "🔗 Share";
+  copyBtn.onclick = () => shareDeal(deal);
+
+  const capBtn = document.createElement("button");
+  capBtn.type = "button";
+  capBtn.className = "info-btn";
+  capBtn.style.padding = "0 12px";
+  capBtn.textContent = "📋 Caption";
+  capBtn.onclick = () => copyTextSafe(buildStoreCaption(deal), "📋 Social caption + link copied!");
+  actions.append(cta, capBtn, copyBtn);
+  els.quickModalBody.append(actions);
+  els.quickModal.showModal();
+}
+
+function renderDeals() {
+  els.dealsGrid.replaceChildren();
+  if (!state.deals.length) {
+    const empty = document.createElement("p");
+    empty.className = "sub-meta";
+    empty.textContent = "No items match this filter right now.";
+    els.dealsGrid.appendChild(empty);
+    return;
+  }
+
+  for (const deal of state.deals) {
+    const card = document.createElement("article");
+    const isTopBrand = (deal.tierBadge || "").toLowerCase().includes("top brand");
+    card.className = isTopBrand ? "deal-card top-brand-card" : "deal-card";
+
+    const imgWrap = document.createElement("div");
+    imgWrap.className = "img-wrap";
+
+    const img = document.createElement("img");
+    img.src = deal.image;
+    img.alt = deal.title;
+    img.loading = "lazy";
+    img.onerror = () => {
+      img.src = FALLBACK_IMG;
+    };
+    img.onclick = () => openQuickView(deal);
+
+    const disc = document.createElement("span");
+    disc.className = "discount-badge";
+    disc.textContent = deal.discount || (deal.listingType === "affiliate" ? "AFFILIATE" : "SHOP");
+
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "wish-btn";
+    shareBtn.title = "Share link";
+    shareBtn.textContent = "🔗";
+    shareBtn.onclick = () => shareDeal(deal);
+
+    imgWrap.append(img, disc, shareBtn);
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+
+    const top = document.createElement("div");
+    const pill = document.createElement("span");
+    pill.className = `choice-pill${deal.listingType === "affiliate" ? " affiliate-pill" : ""}`;
+    const srcName = deal.sourcePlatform || deal.merchant || "Partner";
+    const tierTag = deal.tierBadge ? " · " + deal.tierBadge : "";
+    pill.textContent =
+      deal.listingType === "affiliate"
+        ? "Source: " + srcName + tierTag
+        : "Direct: " + srcName + tierTag;
+
+    const h2 = document.createElement("h2");
+    h2.className = "deal-title";
+    h2.textContent = deal.title;
+
+    const meta = document.createElement("div");
+    meta.className = "sub-meta";
+    meta.textContent = `★ ${deal.rating} · ${deal.orders}`;
+
+    const ship = document.createElement("div");
+    ship.className = "ship-tag";
+    ship.textContent = deal.coupon
+      ? `🎟️ Code: ${deal.coupon}`
+      : Array.isArray(deal.sizes) && deal.sizes.length
+      ? `👕 Sizes: ${deal.sizes.join(" · ")}`
+      : `✓ ${deal.shipping}`;
+
+    top.append(pill, h2, meta, ship);
+    if (deal.qualityNote || deal.brandName) {
+      const qNote = document.createElement("div");
+      qNote.className = "quality-note";
+      const bLabel = deal.brandName ? "Brand: " + deal.brandName + " — " : "";
+      qNote.textContent = bLabel + (deal.qualityNote || "Transparent source & quality comparison.");
+      top.appendChild(qNote);
+    }
+
+    const bottom = document.createElement("div");
+    const priceBox = document.createElement("div");
+    priceBox.className = "price-box";
+    const nowPrice = document.createElement("span");
+    nowPrice.className = "now-price";
+    nowPrice.textContent = formatMoney(deal.price, deal.currency);
+    const wasPrice = document.createElement("span");
+    wasPrice.className = "was-price";
+    wasPrice.textContent = formatMoney(deal.compareAt, deal.currency);
+    priceBox.append(nowPrice, wasPrice);
+
+    const btnRow = document.createElement("div");
+    btnRow.className = "btn-row";
+
+    const cta = document.createElement("a");
+    cta.className = "cta-link";
+    cta.href = deal.goPath;
+    cta.target = "_blank";
+    cta.rel = "nofollow sponsored noopener noreferrer";
+    cta.textContent = deal.listingType === "affiliate" ? "Affiliate Deal" : "Get Deal";
+
+    const infoBtn = document.createElement("button");
+    infoBtn.type = "button";
+    infoBtn.className = "info-btn";
+    infoBtn.textContent = "👁️";
+    infoBtn.onclick = () => openQuickView(deal);
+
+    btnRow.append(cta, infoBtn);
+    bottom.append(priceBox, btnRow);
+
+    body.append(top, bottom);
+    card.append(imgWrap, body);
+    els.dealsGrid.appendChild(card);
+  }
+
+  const cards = [...els.dealsGrid.querySelectorAll(".deal-card")];
+  cards.forEach((el, idx) => {
+    el.style.setProperty("--stagger-delay", Math.min(idx * 45, 320) + "ms");
+  });
+
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("ag-visible");
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
+    );
+    cards.forEach((el) => io.observe(el));
+    setTimeout(() => {
+      cards.forEach((el) => el.classList.add("ag-visible"));
+    }, 650);
+  } else {
+    cards.forEach((el) => el.classList.add("ag-visible"));
+  }
+}
+
+document.querySelectorAll("#modeNav .cat-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#modeNav .cat-chip").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.mode = btn.dataset.mode;
+    fetchDeals();
+  });
+});
+
+if (els.galleryToggleBtn) {
+  els.galleryToggleBtn.addEventListener("click", () => {
+    const isGallery = document.body.classList.toggle("gallery-mode");
+    els.galleryToggleBtn.classList.toggle("active", isGallery);
+    els.galleryToggleBtn.textContent = isGallery ? "📋 Grid View" : "🖼️ Gallery";
+  });
+}
+
+els.sortSelect.addEventListener("change", (e) => {
+  state.sort = e.target.value;
+  fetchDeals();
+});
+
+els.searchInput.addEventListener("input", (e) => {
+  state.q = e.target.value;
+  fetchDeals();
+});
+
+document.querySelectorAll(".bnav-btn[data-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".bnav-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.category = btn.dataset.filter;
+    fetchDeals();
+  });
+});
+
+document.getElementById("topBtn").addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+fetchDeals();
