@@ -628,7 +628,7 @@ function recordTelemetryEvent(kind, itemId) {
       t.itemClicks[itemId] = (t.itemClicks[itemId] || 0) + 1;
     }
   }
-  fs.writeFileSync(TELEMETRY_FILE, JSON.stringify(t, null, 2), "utf8");
+  try { fs.writeFileSync(TELEMETRY_FILE, JSON.stringify(t, null, 2), "utf8"); } catch (_) { try { fs.writeFileSync("/tmp/vortex-telemetry.json", JSON.stringify(t, null, 2), "utf8"); } catch (__) {} }
 }
 
 app.get("/dev", (req, res) => {
@@ -659,7 +659,7 @@ app.get("/go/:id", (req, res) => { recordTelemetryEvent("click", req.params.id);
     return res.status(400).send("Invalid destination link.");
   }
   items[idx].clicks = Number(items[idx].clicks || 0) + 1;
-  writeItems(items);
+  try { writeItems(items); } catch (_) { try { fs.writeFileSync("/tmp/vortex-catalog.json", JSON.stringify(items, null, 2), "utf8"); } catch (__) {} }
   return res.redirect(302, target);
 });
 
