@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vortex Mart Seller Center</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 12% 8%, rgba(249, 115, 22, 0.14), transparent 42%),
+                  radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.14), transparent 45%),
+                  #050914;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .sc-wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 84px; }
+    .sc-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px; padding: 14px 18px; margin-bottom: 18px;
+    }
+    .sc-brand { font-size: 18px; font-weight: 800; }
+    .sc-sub { font-size: 12.5px; color: #94a3b8; margin-top: 2px; }
+    .sc-auth-box {
+      max-width: 480px; margin: 28px auto;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 20px; padding: 22px;
+    }
+    .sc-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: rgba(2, 6, 23, 0.85); padding: 5px; border-radius: 12px; margin-bottom: 16px;
+    }
+    .sc-tab {
+      padding: 9px 12px; border-radius: 9px; border: 0; cursor: pointer;
+      font-weight: 700; font-size: 13px; background: transparent; color: #94a3b8;
+    }
+    .sc-tab.active { background: #10b981; color: #02130c; }
+    .sc-card {
+      background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 18px; padding: 18px; margin-bottom: 16px;
+    }
+    .sc-first-guide {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(14, 165, 233, 0.14));
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      border-radius: 18px; padding: 18px; margin-bottom: 16px;
+    }
+    .sc-first-title { font-size: 16px; font-weight: 800; color: #a7f3d0; margin-bottom: 6px; }
+    .sc-first-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px; margin: 12px 0 14px;
+    }
+    .sc-first-step {
+      background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px; padding: 11px 12px;
+    }
+    .sc-first-step strong { display: block; font-size: 12.5px; color: #7dd3fc; margin-bottom: 3px; }
+    .sc-first-step span { display: block; font-size: 12px; color: #e2e8f0; line-height: 1.45; }
+    .sc-alert-err {
+      margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+      background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca; font-size: 12.5px; line-height: 1.45; display: none;
+    }
+    .sc-main-grid {
+      display: grid; grid-template-columns: minmax(300px, 410px) minmax(0, 1fr);
+      gap: 16px; align-items: start;
+    }
+    @media (max-width: 860px) { .sc-main-grid { grid-template-columns: 1fr; } }
+    .sc-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 11px; }
+    .sc-field { margin-bottom: 11px; }
+    label.sc-lbl { display: block; font-size: 11.5px; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
+    .sc-input, .sc-select, .sc-textarea {
+      width: 100%; padding: 10px 12px; border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(2, 6, 23, 0.92); color: #f8fafc; font-size: 13px;
+    }
+    .sc-textarea { min-height: 64px; resize: vertical; }
+    .sc-btn {
+      padding: 10px 15px; border-radius: 11px; border: 0; cursor: pointer;
+      font-weight: 700; font-size: 12.5px; background: #0ea5e9; color: #04101d;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+    }
+    .sc-btn.emerald { background: linear-gradient(135deg, #10b981, #059669); color: #02130c; }
+    .sc-btn.secondary { background: rgba(148, 163, 184, 0.18); color: #f8fafc; }
+    .sc-btn.danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.35); }
+    .sc-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .sc-muted { color: #94a3b8; font-size: 12.5px; }
+    .sc-preview {
+      margin-top: 8px; width: 100%; max-height: 150px; object-fit: cover;
+      border-radius: 11px; border: 1px solid rgba(148, 163, 184, 0.22); display: none;
+    }
+    .sc-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px; }
+    .sc-item {
+      border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 15px;
+      padding: 12px; background: rgba(7, 13, 27, 0.92);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .sc-item img { width: 100%; height: 145px; object-fit: cover; border-radius: 11px; }
+    .sc-pill {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px;
+      background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.26);
+    }
+    .sc-badge-sync {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="sc-wrap">
+    <div class="sc-topbar">
+      <div>
+        <div class="sc-brand">Vortex Mart • Seller Center</div>
+        <div id="sc-top-sub" class="sc-sub">Seller Account එකෙන් Sign In වෙලා items publish කරන්න</div>
+      </div>
+      <div class="sc-row">
+        <button type="button" id="sc-open-guide" class="sc-btn secondary" style="display:none;">1st Guide</button>
+        <a id="sc-dev-wa" href="#" target="_blank" rel="noopener" class="sc-btn" style="display:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#02130c;padding:8px 13px;font-size:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.04 0C5.46 0 .1 5.36.1 11.94c0 2.1.55 4.15 1.6 5.96L0 24l6.28-1.65a11.9 11.9 0 0 0 5.76 1.47h.01c6.58 0 11.94-5.36 11.94-11.94 0-3.19-1.24-6.19-3.47-8.4zm-8.47 18.32h-.01a9.88 9.88 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.86 9.86 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.91-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.9-9.92 9.9zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.5 0 1.47 1.07 2.9 1.22 3.1.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg><span>WhatsApp Dev • 0768639815</span></a>
+        <a href="/" class="sc-btn secondary">Main Store</a>
+        <button type="button" id="sc-logout" class="sc-btn secondary" style="display:none;">Logout</button>
+      </div>
+    </div>
+
+    <div id="sc-auth-gate" class="sc-auth-box">
+      <div class="sc-tabs">
+        <button type="button" id="tab-signin" class="sc-tab active">Seller Sign In</button>
+        <button type="button" id="tab-signup" class="sc-tab">Create Seller Account</button>
+      </div>
+
+      <form id="sc-signin-form">
+        <div class="sc-field">
+          <label class="sc-lbl">Seller Email</label>
+          <input id="login-email" type="email" class="sc-input" placeholder="seller@example.com" required />
+        </div>
+        <div class="sc-field">
+          <label class="sc-lbl">Password / PIN</label>
+          <input id="login-password" type="password" class="sc-input" placeholder="Enter your password / PIN" required />
+        </div>
+        <button type="submit" class="sc-btn emerald" style="width:100%;">Sign In to Seller Center</button>
+      </form>
+
+      <form id="sc-signup-form" style="display:none;">
+        <div class="sc-field">
+          <label class="sc-lbl">Seller Email *</label>
+          <input id="reg-email" type="email" class="sc-input" placeholder="seller@example.com" required />
+        </div>
+        <div class="sc-field">
+          <label class="sc-lbl">Shop / Store Name *</label>
+          <input id="reg-shop" type="text" class="sc-input" placeholder="e.g. Navod Collection" required />
+        </div>
+        <div class="sc-field">
+          <label class="sc-lbl">WhatsApp Number (for buyer inquiries)</label>
+          <input id="reg-wa" type="text" class="sc-input" placeholder="94771234567" />
+        </div>
+        <div class="sc-field">
+          <label class="sc-lbl">Create Password / PIN (min 4 chars) *</label>
+          <input id="reg-password" type="password" class="sc-input" minlength="4" placeholder="Create password / PIN" required />
+        </div>
+        <button type="submit" class="sc-btn" style="width:100%;">Register &amp; Open Cabinet</button>
+      </form>
+
+      <div id="sc-auth-err" class="sc-alert-err"></div>
+    </div>
+
+    <div id="sc-cabinet" style="display:none;">
+      <!-- 1st Login Guide shown on first login / registration; dismissible to normal cabinet flow -->
+      <div id="sc-first-guide" class="sc-first-guide" style="display:none;">
+        <div class="sc-first-title">සාදරයෙන් පිළිගනිමු — ඔයාගේ 1st Seller Guide</div>
+        <div class="sc-muted" style="color:#e2e8f0;">
+          ඔයාගේ cabinet එකට item එකක් දාපු ගමන් අපේ store agent හරහා title, price, delivery/payment, සහ seller details නිවැරදිව සකස් වෙලා main store එකට sync වෙනවා.
+        </div>
+        <div class="sc-first-grid">
+          <div class="sc-first-step">
+            <strong>1. Cabinet එකට Item දාන්න</strong>
+            <span>Photo upload කරලා Item Title, Price (Rs.), Delivery &amp; Payment options ඇතුළත් කරන්න.</span>
+          </div>
+          <div class="sc-first-step">
+            <strong>2. Agent හරහා Main Store Sync</strong>
+            <span>Publish කළාම cabinet එකෙත් පේනවා, main store එකේ buyers ලාටත් පිළිවෙළට පේනවා.</span>
+          </div>
+          <div class="sc-first-step">
+            <strong>3. වැරැද්දක් වුණොත් Alert බලන්න</strong>
+            <span>Price, photo link හරි field එකක් වැරදුණොත් කෙළින්ම හේතුව පෙන්වනවා — ඒක හරිගස්සලා ආපහු save කරන්න.</span>
+          </div>
+        </div>
+        <button type="button" id="sc-dismiss-guide" class="sc-btn emerald">Got It — Start Adding Items</button>
+      </div>
+
+      <div class="sc-card" style="padding:14px 18px;">
+        <div class="sc-row" style="justify-content:space-between;">
+          <div class="sc-row">
+            <span class="sc-badge-sync">Verified Seller Session</span>
+            <span id="sc-active-info" style="font-size:13px; font-weight:700;"></span>
+          </div>
+          <button type="button" id="sc-toggle-profile" class="sc-btn secondary">Shop &amp; Delivery Settings</button>
+        </div>
+
+        <div id="sc-profile-panel" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.18);">
+          <form id="sc-profile-form">
+            <div class="sc-grid-2">
+              <div>
+                <label class="sc-lbl">Shop / Seller Name</label>
+                <input id="prof-shop" type="text" class="sc-input" required />
+              </div>
+              <div>
+                <label class="sc-lbl">WhatsApp Number</label>
+                <input id="prof-wa" type="text" class="sc-input" placeholder="94771234567" />
+              </div>
+              <div>
+                <label class="sc-lbl">Default Delivery Option</label>
+                <input id="prof-delivery" type="text" class="sc-input" />
+              </div>
+              <div>
+                <label class="sc-lbl">Default Payment Option</label>
+                <input id="prof-payment" type="text" class="sc-input" />
+              </div>
+            </div>
+            <div class="sc-row" style="margin-top:10px;">
+              <button type="submit" class="sc-btn emerald">Save Seller Details</button>
+              <span id="sc-prof-msg" class="sc-muted"></span>
+            </div>
+            <div id="sc-prof-err" class="sc-alert-err"></div>
+          </form>
+        </div>
+      </div>
+
+      <div class="sc-main-grid">
+        <div class="sc-card">
+          <div class="sc-row" style="justify-content:space-between; margin-bottom:10px;">
+            <h2 id="sc-form-title" style="margin:0; font-size:16px;">Add Item to Cabinet &amp; Store</h2>
+            <button type="button" id="sc-cancel-edit" class="sc-btn secondary" style="display:none; padding:6px 10px;">Cancel</button>
+          </div>
+          <form id="sc-add-form" novalidate>
+            <input type="hidden" id="edit-item-id" value="" />
+            <div class="sc-grid-2">
+              <div>
+                <label class="sc-lbl">Item Title *</label>
+                <input id="item-title" type="text" class="sc-input" placeholder="Product title" />
+              </div>
+              <div>
+                <label class="sc-lbl">Price (Rs.) *</label>
+                <input id="item-price" type="number" min="0" step="1" class="sc-input" placeholder="1500" />
+              </div>
+              <div>
+                <label class="sc-lbl">Category</label>
+                <input id="item-category" type="text" class="sc-input" value="General" />
+              </div>
+              <div>
+                <label class="sc-lbl">WhatsApp Number</label>
+                <input id="item-wa" type="text" class="sc-input" placeholder="94771234567" />
+              </div>
+              <div>
+                <label class="sc-lbl">Delivery Option</label>
+                <input id="item-delivery" type="text" class="sc-input" value="Islandwide Delivery &amp; Pickup" />
+              </div>
+              <div>
+                <label class="sc-lbl">Payment Option</label>
+                <input id="item-payment" type="text" class="sc-input" value="Cash on Delivery / Bank Transfer" />
+              </div>
+              <div>
+                <label class="sc-lbl">Upload Photo</label>
+                <input id="item-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="sc-input" />
+              </div>
+              <div>
+                <label class="sc-lbl">Image URL</label>
+                <input id="item-image-url" type="text" class="sc-input" placeholder="/uploads/... or https://..." />
+              </div>
+              <div>
+                <label class="sc-lbl">Optional Link</label>
+                <input id="item-dest" type="text" class="sc-input" placeholder="Optional https://" />
+              </div>
+              <div>
+                <label class="sc-lbl">Store Status</label>
+                <select id="item-status" class="sc-select">
+                  <option value="active" selected>Active (Main Store)</option>
+                  <option value="draft">Draft (Cabinet Only)</option>
+                </select>
+              </div>
+            </div>
+            <img id="sc-img-preview" class="sc-preview" alt="Preview" />
+            <div style="margin-top:10px;">
+              <label class="sc-lbl">Notes / Delivery &amp; Payment Terms</label>
+              <textarea id="item-desc" class="sc-textarea" placeholder="Extra details..."></textarea>
+            </div>
+            <div class="sc-row" style="margin-top:12px;">
+              <button type="submit" id="sc-submit-btn" class="sc-btn emerald" style="flex:1;">Publish &amp; Sync to Store</button>
+            </div>
+            <div id="sc-add-msg" class="sc-muted" style="margin-top:8px;"></div>
+            <div id="sc-add-err" class="sc-alert-err"></div>
+          </form>
+        </div>
+
+        <div class="sc-card">
+          <div class="sc-row" style="justify-content:space-between; margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0; font-size:16px;">My Cabinet (<span id="sc-count">0</span>)</h2>
+              <div class="sc-muted">Synced via Store Agent to Main Store</div>
+            </div>
+            <button type="button" id="sc-refresh" class="sc-btn secondary">Refresh</button>
+          </div>
+          <div id="sc-items" class="sc-items"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "vm_seller_auth_v1";
+    const GUIDE_SEEN_PREFIX = "vm_seller_1st_guide_done_";
+    let currentSeller = null;
+    let currentItems = [];
+
+    function getSession() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch { return null; }
+    }
+    function setSession(val) {
+      currentSeller = val;
+      if (val) localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
+      else localStorage.removeItem(STORAGE_KEY);
+    }
+    function hasSeenFirstGuide(email) {
+      if (!email) return true;
+      try { return localStorage.getItem(GUIDE_SEEN_PREFIX + String(email).toLowerCase()) === "1"; } catch { return false; }
+    }
+    function markFirstGuideSeen(email) {
+      if (!email) return;
+      try { localStorage.setItem(GUIDE_SEEN_PREFIX + String(email).toLowerCase(), "1"); } catch {}
+    }
+    function showGuideBanner(show) {
+      document.getElementById("sc-first-guide").style.display = show ? "block" : "none";
+    }
+    function setErrBox(id, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (text) {
+        el.textContent = text;
+        el.style.display = "block";
+      } else {
+        el.textContent = "";
+        el.style.display = "none";
+      }
+    }
+    function escHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, function(c) {
+        return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c];
+      });
+    }
+    function cleanPhone(p) {
+      return String(p || "").replace(/[^0-9]/g, "");
+    }
+    function buildWaUrl(item) {
+      const phone = cleanPhone(item.whatsapp || item.sellerWhatsapp || (currentSeller && currentSeller.whatsapp) || "");
+      const text = encodeURIComponent(
+        "Hi " + (item.sellerName || "Seller") + ', I would like to ask about "' + (item.title || "Item") + '" (Rs. ' + Number(item.price || 0).toLocaleString() + "). Delivery: " + (item.deliveryOption || "Flexible") + " | Payment: " + (item.paymentOption || "Flexible")
+      );
+      return phone ? ("https://wa.me/" + phone + "?text=" + text) : ("https://wa.me/?text=" + text);
+    }
+    function updatePreview(url) {
+      const img = document.getElementById("sc-img-preview");
+      const val = String(url || "").trim();
+      if (val) { img.src = val; img.style.display = "block"; }
+      else { img.removeAttribute("src"); img.style.display = "none"; }
+    }
+    function syncAuthUi(forceFirstGuide) {
+      const loggedIn = !!(currentSeller && currentSeller.email);
+      document.getElementById("sc-auth-gate").style.display = loggedIn ? "none" : "block";
+      document.getElementById("sc-cabinet").style.display = loggedIn ? "block" : "none";
+      document.getElementById("sc-logout").style.display = loggedIn ? "inline-flex" : "none";
+      document.getElementById("sc-open-guide").style.display = loggedIn ? "inline-flex" : "none";
+      document.getElementById("sc-top-sub").textContent = loggedIn
+        ? ((currentSeller.shopName || currentSeller.email) + " • Cabinet ↔ Main Store Sync")
+        : "Seller Account එකෙන් Sign In වෙලා items publish කරන්න";
+      if (loggedIn) {
+        const shouldShow = forceFirstGuide === true || !hasSeenFirstGuide(currentSeller.email);
+        showGuideBanner(shouldShow);
+      }
+    }
+    function fillProfileForm() {
+      if (!currentSeller) return;
+      document.getElementById("prof-shop").value = currentSeller.shopName || "";
+      document.getElementById("prof-wa").value = currentSeller.whatsapp || "";
+      document.getElementById("prof-delivery").value = currentSeller.defaultDelivery || "Islandwide Delivery & Pickup";
+      document.getElementById("prof-payment").value = currentSeller.defaultPayment || "Cash on Delivery / Bank Transfer";
+      if (!document.getElementById("edit-item-id").value) {
+        document.getElementById("item-wa").value = currentSeller.whatsapp || "";
+        document.getElementById("item-delivery").value = currentSeller.defaultDelivery || "Islandwide Delivery & Pickup";
+        document.getElementById("item-payment").value = currentSeller.defaultPayment || "Cash on Delivery / Bank Transfer";
+      }
+    }
+
+    async function loadCabinet(forceFirstGuide) {
+      if (!currentSeller || !currentSeller.email) { syncAuthUi(false); return; }
+      const res = await fetch("/api/seller/items?email=" + encodeURIComponent(currentSeller.email));
+      const data = await res.json();
+      if (!res.ok) return;
+      if (data.seller) setSession(Object.assign({}, currentSeller, data.seller));
+      syncAuthUi(forceFirstGuide);
+      fillProfileForm();
+      document.getElementById("sc-active-info").textContent =
+        (currentSeller.shopName || "Seller") + " (" + currentSeller.email + ") • WA: " + (currentSeller.whatsapp || "Not set");
+
+      currentItems = Array.isArray(data.items) ? data.items : [];
+      document.getElementById("sc-count").textContent = currentItems.length;
+      const box = document.getElementById("sc-items");
+      if (!currentItems.length) {
+        box.innerHTML = '<div class="sc-muted">No items in cabinet yet. Add an item on the left to sync with Main Store.</div>';
+        return;
+      }
+      box.innerHTML = currentItems.map(function(item) {
+        return (
+          '<div class="sc-item">' +
+            '<div>' +
+              (item.image ? ('<img src="' + escHtml(item.image) + '" alt="' + escHtml(item.title) + '" onerror="this.style.display=\'none\'" />') : "") +
+              '<div style="font-weight:700;margin-top:8px;font-size:14px;">' + escHtml(item.title || "Untitled") + '</div>' +
+              '<div class="sc-muted">Rs. ' + Number(item.price || 0).toLocaleString() + ' • ' + escHtml(item.category || "General") + '</div>' +
+              '<div class="sc-row" style="margin-top:6px;">' +
+                '<span class="sc-pill">' + escHtml(item.deliveryOption || "Flexible Delivery") + '</span>' +
+                '<span class="sc-pill">' + escHtml(item.paymentOption || "Flexible Payment") + '</span>' +
+              '</div>' +
+              '<div class="sc-muted" style="margin-top:6px;">Status: ' + escHtml(item.status || "active") + '</div>' +
+            '</div>' +
+            '<div class="sc-row">' +
+              '<a href="' + escHtml(buildWaUrl(item)) + '" target="_blank" rel="noopener" class="sc-btn emerald" style="padding:7px 11px;font-size:11.5px;">WhatsApp</a>' +
+              '<button type="button" class="sc-btn secondary" style="padding:7px 11px;font-size:11.5px;" onclick="startEditItem(\'' + escHtml(item.id) + '\')">Edit</button>' +
+              '<button type="button" class="sc-btn danger" style="padding:7px 11px;font-size:11.5px;" onclick="deleteSellerItem(\'' + escHtml(item.id) + '\')">Delete</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    document.getElementById("sc-dismiss-guide").addEventListener("click", function() {
+      if (currentSeller && currentSeller.email) markFirstGuideSeen(currentSeller.email);
+      showGuideBanner(false);
+    });
+    document.getElementById("sc-open-guide").addEventListener("click", function() {
+      showGuideBanner(true);
+    });
+
+    document.getElementById("tab-signin").addEventListener("click", function() {
+      this.classList.add("active");
+      document.getElementById("tab-signup").classList.remove("active");
+      document.getElementById("sc-signin-form").style.display = "block";
+      document.getElementById("sc-signup-form").style.display = "none";
+      setErrBox("sc-auth-err", "");
+    });
+
+    document.getElementById("tab-signup").addEventListener("click", function() {
+      this.classList.add("active");
+      document.getElementById("tab-signin").classList.remove("active");
+      document.getElementById("sc-signup-form").style.display = "block";
+      document.getElementById("sc-signin-form").style.display = "none";
+      setErrBox("sc-auth-err", "");
+    });
+
+    document.getElementById("sc-signin-form").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      setErrBox("sc-auth-err", "");
+      const res = await fetch("/api/seller/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("login-email").value.trim().toLowerCase(),
+          password: document.getElementById("login-password").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { setErrBox("sc-auth-err", data.error || "Sign in failed."); return; }
+      setSession(data.seller);
+      await loadCabinet(false);
+    });
+
+    document.getElementById("sc-signup-form").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      setErrBox("sc-auth-err", "");
+      const res = await fetch("/api/seller/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("reg-email").value.trim().toLowerCase(),
+          shopName: document.getElementById("reg-shop").value.trim(),
+          whatsapp: document.getElementById("reg-wa").value.trim(),
+          password: document.getElementById("reg-password").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { setErrBox("sc-auth-err", data.error || "Registration failed."); return; }
+      setSession(data.seller);
+      await loadCabinet(true);
+    });
+
+    window.startEditItem = function(id) {
+      const item = currentItems.find(function(it) { return String(it.id) === String(id); });
+      if (!item) return;
+      setErrBox("sc-add-err", "");
+      document.getElementById("edit-item-id").value = item.id;
+      document.getElementById("item-title").value = item.title || "";
+      document.getElementById("item-category").value = item.category || "General";
+      document.getElementById("item-price").value = Number(item.price || 0);
+      document.getElementById("item-wa").value = item.whatsapp || (currentSeller && currentSeller.whatsapp) || "";
+      document.getElementById("item-delivery").value = item.deliveryOption || "Islandwide Delivery & Pickup";
+      document.getElementById("item-payment").value = item.paymentOption || "Cash on Delivery / Bank Transfer";
+      document.getElementById("item-image-url").value = item.image || "";
+      updatePreview(item.image || "");
+      document.getElementById("item-dest").value = item.destinationUrl || "";
+      document.getElementById("item-status").value = item.status || "active";
+      document.getElementById("item-desc").value = item.description || "";
+      document.getElementById("sc-form-title").textContent = "Edit Item (Syncs to Main Store)";
+      document.getElementById("sc-submit-btn").textContent = "Update & Sync Store";
+      document.getElementById("sc-cancel-edit").style.display = "inline-flex";
+    };
+
+    function resetItemForm() {
+      document.getElementById("edit-item-id").value = "";
+      document.getElementById("sc-add-form").reset();
+      updatePreview("");
+      document.getElementById("sc-form-title").textContent = "Add Item to Cabinet & Store";
+      document.getElementById("sc-submit-btn").textContent = "Publish & Sync to Store";
+      document.getElementById("sc-cancel-edit").style.display = "none";
+      fillProfileForm();
+    }
+
+    window.deleteSellerItem = async function(id) {
+      if (!currentSeller || !currentSeller.email) return;
+      const res = await fetch("/api/seller/items/" + encodeURIComponent(id) + "?email=" + encodeURIComponent(currentSeller.email), { method: "DELETE" });
+      if (res.ok) loadCabinet(false);
+    };
+
+    document.getElementById("sc-toggle-profile").addEventListener("click", function() {
+      const panel = document.getElementById("sc-profile-panel");
+      panel.style.display = (panel.style.display === "none" || !panel.style.display) ? "block" : "none";
+    });
+    document.getElementById("sc-cancel-edit").addEventListener("click", function() {
+      setErrBox("sc-add-err", "");
+      resetItemForm();
+    });
+    document.getElementById("item-image-url").addEventListener("input", function(e) { updatePreview(e.target.value); });
+
+    document.getElementById("sc-profile-form").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!currentSeller || !currentSeller.email) return;
+      setErrBox("sc-prof-err", "");
+      const msg = document.getElementById("sc-prof-msg");
+      msg.textContent = "Saving...";
+      const res = await fetch("/api/seller/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: currentSeller.email,
+          shopName: document.getElementById("prof-shop").value.trim(),
+          whatsapp: document.getElementById("prof-wa").value.trim(),
+          defaultDelivery: document.getElementById("prof-delivery").value.trim(),
+          defaultPayment: document.getElementById("prof-payment").value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = "";
+        setErrBox("sc-prof-err", data.error || "Update failed.");
+        return;
+      }
+      setSession(Object.assign({}, currentSeller, data.seller));
+      msg.textContent = "Updated & synced!";
+      await loadCabinet(false);
+    });
+
+    document.getElementById("sc-logout").addEventListener("click", function() {
+      setSession(null);
+      resetItemForm();
+      syncAuthUi(false);
+    });
+    document.getElementById("sc-refresh").addEventListener("click", function() { loadCabinet(false); });
+
+    document.getElementById("item-file").addEventListener("change", async function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !currentSeller || !currentSeller.email) return;
+      setErrBox("sc-add-err", "");
+      const msg = document.getElementById("sc-add-msg");
+      msg.textContent = "Uploading image...";
+      const fd = new FormData();
+      fd.append("email", currentSeller.email);
+      fd.append("image", file);
+      const res = await fetch("/api/seller/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        msg.textContent = "";
+        setErrBox("sc-add-err", data.error || "Upload failed.");
+        return;
+      }
+      document.getElementById("item-image-url").value = data.url;
+      updatePreview(data.url);
+      msg.textContent = "Photo uploaded!";
+    });
+
+    document.getElementById("sc-add-form").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!currentSeller || !currentSeller.email) return;
+      setErrBox("sc-add-err", "");
+      const msg = document.getElementById("sc-add-msg");
+      msg.textContent = "";
+
+      const titleVal = document.getElementById("item-title").value.trim();
+      const priceRaw = document.getElementById("item-price").value.trim();
+      const priceNum = Number(priceRaw);
+      if (!titleVal || titleVal.length < 2) {
+        setErrBox("sc-add-err", "Item Title වැරදියි/හිස්: අඩුම තරමේ අකුරු 2ක product title එකක් දාන්න.");
+        return;
+      }
+      if (!priceRaw || !Number.isFinite(priceNum) || priceNum < 0) {
+        setErrBox("sc-add-err", "Price වැරදියි: 0 හෝ ඊට වැඩි වලංගු Rs. අගයක් ඇතුළත් කරන්න.");
+        return;
+      }
+
+      const editId = document.getElementById("edit-item-id").value.trim();
+      const payload = {
+        email: currentSeller.email,
+        sellerName: currentSeller.shopName || currentSeller.email.split("@")[0],
+        whatsapp: document.getElementById("item-wa").value.trim() || currentSeller.whatsapp || "",
+        deliveryOption: document.getElementById("item-delivery").value.trim() || currentSeller.defaultDelivery || "Islandwide Delivery & Pickup",
+        paymentOption: document.getElementById("item-payment").value.trim() || currentSeller.defaultPayment || "Cash on Delivery / Bank Transfer",
+        title: titleVal,
+        category: document.getElementById("item-category").value.trim() || "General",
+        price: priceNum,
+        image: document.getElementById("item-image-url").value.trim(),
+        destinationUrl: document.getElementById("item-dest").value.trim(),
+        status: document.getElementById("item-status").value || "active",
+        description: document.getElementById("item-desc").value.trim()
+      };
+
+      msg.textContent = editId ? "Updating..." : "Publishing via store agent...";
+      const endpoint = editId ? ("/api/seller/items/" + encodeURIComponent(editId)) : "/api/seller/items";
+      const method = editId ? "PATCH" : "POST";
+      const res = await fetch(endpoint, {
+        method: method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = "";
+        setErrBox("sc-add-err", data.error || "Product save කරද්දී වැරැද්දක් වුණා. Fields පරීක්ෂා කරන්න.");
+        return;
+      }
+      msg.textContent = editId ? "Updated & synced to Main Store!" : "Published & synced to Main Store!";
+      resetItemForm();
+      await loadCabinet(false);
+    });
+
+    const saved = getSession();
+    if (saved && saved.email) {
+      setSession(saved);
+      syncAuthUi(false);
+      loadCabinet(false);
+    } else {
+      syncAuthUi(false);
+    }
+  </script>
+<script id="vm-dev-wa-script">
+      (function () {
+        const DEV_PHONE_LOCAL = "0768639815";
+        const DEV_WA_INTL = "94768639815";
+        function refreshDevWaLink() {
+          const btn = document.getElementById("sc-dev-wa");
+          if (!btn) return;
+          const isLoggedIn = !!(typeof currentSeller !== "undefined" && currentSeller && currentSeller.email);
+          btn.style.display = isLoggedIn ? "inline-flex" : "none";
+          if (!isLoggedIn) return;
+          const shop = currentSeller.shopName || currentSeller.email;
+          const email = currentSeller.email;
+          const count = (typeof currentItems !== "undefined" && Array.isArray(currentItems)) ? currentItems.length : 0;
+          const msg = "Hi Developer (" + DEV_PHONE_LOCAL + "), I am messaging from Vortex Mart Seller Cabinet (" + shop + " - " + email + ", Items: " + count + ").";
+          btn.href = "https://wa.me/" + DEV_WA_INTL + "?text=" + encodeURIComponent(msg);
+        }
+        refreshDevWaLink();
+        setInterval(refreshDevWaLink, 1000);
+      })();
+    </script>
+<!-- === SELLER ROOM VISUAL GALLERY === -->
+    <style id="vm-seller-room-style">
+      #vm-seller-room {
+        margin-top: 16px;
+        padding: 16px;
+        border-radius: 18px;
+        background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.96));
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      }
+      .vm-room-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      }
+      .vm-room-title { font-size: 16px; font-weight: 800; color: #f8fafc; margin: 0; }
+      .vm-room-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+      .vm-room-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 12px;
+      }
+      .vm-room-card {
+        border-radius: 14px;
+        overflow: hidden;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        display: flex;
+        flex-direction: column;
+      }
+      .vm-room-img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        background: #020617;
+        display: block;
+      }
+      .vm-room-body { padding: 11px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+      .vm-room-cat {
+        display: inline-block;
+        align-self: flex-start;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.16);
+        color: #7dd3fc;
+      }
+      .vm-room-name { font-size: 13.5px; font-weight: 700; color: #f8fafc; line-height: 1.3; }
+      .vm-room-price { font-size: 14px; font-weight: 800; color: #34d399; }
+      .vm-room-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; }
+      .vm-room-btn {
+        flex: 1;
+        padding: 6px 8px;
+        border-radius: 9px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(30, 41, 59, 0.9);
+        color: #f8fafc;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: center;
+        text-decoration: none;
+      }
+      .vm-room-btn.del { border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; }
+    </style>
+
+    <section id="vm-seller-room" style="display:none;" aria-label="Seller Room Gallery">
+      <div class="vm-room-head">
+        <div>
+          <h3 id="vm-room-heading" class="vm-room-title">Seller Showroom Gallery</h3>
+          <div id="vm-room-meta" class="vm-room-sub">Cabinet items sync live into your private showroom gallery</div>
+        </div>
+        <a href="/" target="_blank" rel="noopener" class="sc-btn secondary" style="font-size:12px;padding:7px 12px;">Preview Public Store</a>
+      </div>
+      <div id="vm-room-grid" class="vm-room-grid"></div>
+    </section>
+
+    <script id="vm-seller-room-script">
+      (function () {
+        function esc(v) {
+          return String(v == null ? "" : v)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+        function safeImg(url) {
+          const u = String(url || "").trim();
+          if (/^(https?:\/\/|\/|data:image\/)/i.test(u)) return esc(u);
+          return "data:image/svg+xml;utf8," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260"><rect width="100%" height="100%" fill="#0f172a"/><text x="50%" y="50%" fill="#64748b" font-family="sans-serif" font-size="16" text-anchor="middle" dy=".3em">Vortex Mart Item</text></svg>'
+          );
+        }
+        function renderSellerRoom() {
+          const room = document.getElementById("vm-seller-room");
+          const grid = document.getElementById("vm-room-grid");
+          const heading = document.getElementById("vm-room-heading");
+          const meta = document.getElementById("vm-room-meta");
+          if (!room || !grid) return;
+
+          const loggedIn = !!(typeof currentSeller !== "undefined" && currentSeller && currentSeller.email);
+          room.style.display = loggedIn ? "block" : "none";
+          if (!loggedIn) return;
+
+          const shop = currentSeller.shopName || currentSeller.email;
+          const items = (typeof currentItems !== "undefined" && Array.isArray(currentItems)) ? currentItems : [];
+          heading.textContent = shop + " • Showroom Gallery (" + items.length + ")";
+          meta.textContent = "Seller: " + currentSeller.email + " • Every item added to your cabinet appears here live";
+
+          if (!items.length) {
+            grid.innerHTML = '<div style="grid-column:1/-1;color:#94a3b8;font-size:13px;padding:12px;">Your room gallery is empty. Add an item in your cabinet above to showcase it here!</div>';
+            return;
+          }
+
+          grid.innerHTML = items.map(function (it) {
+            const id = esc(it.id || "");
+            const title = esc(it.title || it.name || "Untitled Item");
+            const cat = esc(it.category || "General");
+            const price = Number(it.price || 0).toLocaleString();
+            const img = safeImg(it.image || it.imageUrl || (Array.isArray(it.images) ? it.images[0] : ""));
+            return (
+              '<article class="vm-room-card">' +
+                '<img class="vm-room-img" src="' + img + '" alt="' + title + '" loading="lazy" />' +
+                '<div class="vm-room-body">' +
+                  '<span class="vm-room-cat">' + cat + '</span>' +
+                  '<div class="vm-room-name">' + title + '</div>' +
+                  '<div class="vm-room-price">Rs. ' + price + '</div>' +
+                  '<div class="vm-room-actions">' +
+                    '<button type="button" class="vm-room-btn" onclick="window.editCabinetItem && window.editCabinetItem('' + id + '')">Edit</button>' +
+                    '<button type="button" class="vm-room-btn del" onclick="window.deleteCabinetItem && window.deleteCabinetItem('' + id + '')">Remove</button>' +
+                  '</div>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join("");
+        }
+        renderSellerRoom();
+        setInterval(renderSellerRoom, 1200);
+      })();
+    </script>
+<!-- === SELLER STOCK STATUS HELPER === -->
+    <script id="vm-seller-stock-script">
+      (function () {
+        function injectStockField() {
+          const form = document.querySelector("#sc-cabinet form, form");
+          if (!form || document.getElementById("sc-stock-status")) return;
+          const wrap = document.createElement("div");
+          wrap.style.cssText = "margin-top:10px;";
+          wrap.innerHTML =
+            '<label for="sc-stock-status" style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:5px;font-weight:700;">Stock Availability</label>' +
+            '<select id="sc-stock-status" name="stockStatus" style="width:100%;padding:10px 12px;border-radius:11px;border:1px solid rgba(148,163,184,0.25);background:#020617;color:#f8fafc;font-size:13px;">' +
+              '<option value="in_stock">In Stock (Available Now)</option>' +
+              '<option value="low_stock">Low Stock (Few Left)</option>' +
+              '<option value="out_of_stock">Out of Stock (Temporarily Unavailable)</option>' +
+            '</select>';
+          const submitBtn = form.querySelector('button[type="submit"], .sc-btn');
+          if (submitBtn && submitBtn.parentNode === form) {
+            form.insertBefore(wrap, submitBtn);
+          } else {
+            form.appendChild(wrap);
+          }
+        }
+
+        // Intercept fetch POST /api/seller/items to attach stockStatus
+        const origFetch = window.fetch;
+        window.fetch = function (url, opts) {
+          try {
+            if (typeof url === "string" && url.includes("/api/seller/items") && opts && String(opts.method || "").toUpperCase() === "POST" && typeof opts.body === "string") {
+              const selEl = document.getElementById("sc-stock-status");
+              if (selEl) {
+                const payload = JSON.parse(opts.body);
+                payload.stockStatus = selEl.value || "in_stock";
+                opts = Object.assign({}, opts, { body: JSON.stringify(payload) });
+              }
+            }
+          } catch (_) {}
+          return origFetch.apply(this, [url, opts]);
+        };
+
+        // Add stock badges to Showroom Gallery cards
+        function decorateRoomStock() {
+          const items = (typeof currentItems !== "undefined" && Array.isArray(currentItems)) ? currentItems : [];
+          const cards = document.querySelectorAll("#vm-room-grid .vm-room-card");
+          cards.forEach(function (card, idx) {
+            const it = items[idx];
+            if (!it) return;
+            const st = String(it.stockStatus || "in_stock");
+            let badge = card.querySelector(".vm-stock-pill");
+            if (!badge) {
+              badge = document.createElement("span");
+              badge.className = "vm-stock-pill";
+              badge.style.cssText = "display:inline-block;align-self:flex-start;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;";
+              const body = card.querySelector(".vm-room-body");
+              if (body) body.insertBefore(badge, body.firstChild);
+            }
+            if (st === "out_of_stock") {
+              badge.textContent = "Out of Stock";
+              badge.style.background = "rgba(239,68,68,0.18)";
+              badge.style.color = "#fca5a5";
+            } else if (st === "low_stock") {
+              badge.textContent = "Low Stock";
+              badge.style.background = "rgba(245,158,11,0.18)";
+              badge.style.color = "#fcd34d";
+            } else {
+              badge.textContent = "In Stock";
+              badge.style.background = "rgba(16,185,129,0.18)";
+              badge.style.color = "#6ee7b7";
+            }
+          });
+        }
+
+        injectStockField();
+        decorateRoomStock();
+        setInterval(function () {
+          injectStockField();
+          decorateRoomStock();
+        }, 1200);
+      })();
+    </script>
+</body>
+</html>

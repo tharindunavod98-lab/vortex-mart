@@ -5,8 +5,396 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VOREX MART — Smart Storefront + Partner &amp; Affiliate Drops</title>
   <link rel="stylesheet" href="/css/style.css" />
+<style id="vm-premium-polish">
+/* === VOREX MART PREMIUM GLASSMORPHIC POLISH === */
+:root {
+  --vm-glass-bg: rgba(15, 23, 42, 0.72);
+  --vm-glass-border: rgba(148, 163, 184, 0.18);
+  --vm-accent-glow: rgba(56, 189, 248, 0.22);
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.14), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.11), transparent 38%),
+    linear-gradient(180deg, #060b16 0%, #091122 55%, #060b16 100%) !important;
+  color: #f1f5f9;
+}
+
+/* Keep product images clean without floating promo/affiliate stamps over photos */
+.product-card img,
+.item-card img,
+.card img,
+[class*="product"] img,
+[class*="card"] img {
+  object-fit: cover;
+  border-radius: 12px;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+
+.product-card:active img,
+.item-card:active img,
+.card:active img {
+  transform: scale(0.985);
+}
+
+/* Hide floating stamp badges that sit on top of product images */
+.product-card .badge,
+.product-card [class*="badge"],
+.product-card [class*="stamp"],
+.product-card [class*="ribbon"],
+.item-card .badge,
+.item-card [class*="badge"],
+.card .badge,
+.card [class*="badge"] {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  width: fit-content;
+  margin-top: 6px;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #34d399 !important;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+}
+
+/* Glassmorphic surface polish for cards, panels, and pills */
+.hero,
+.banner,
+.notice,
+.filter-bar,
+.product-card,
+.item-card,
+.card,
+.bottom-nav,
+nav {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.product-card,
+.item-card,
+.card {
+  background: linear-gradient(155deg, rgba(17, 26, 46, 0.86), rgba(9, 15, 30, 0.92)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.product-card:hover,
+.item-card:hover,
+.card:hover {
+  border-color: rgba(56, 189, 248, 0.42) !important;
+  box-shadow: 0 16px 34px -12px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+button,
+.btn,
+a[role="button"] {
+  transition: transform 0.16s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+button:active,
+.btn:active,
+a[role="button"]:active {
+  transform: scale(0.965);
+}
+</style>
+<style id="vm-clean-photo">
+/* === CLEAN PHOTO OVERLAY FIX === */
+[class*="card"] > [class*="badge"],
+[class*="card"] > span[class*="aff"],
+[class*="card"] > div[class*="aff"],
+.product-card img ~ [class*="badge"],
+.item-card img ~ [class*="badge"],
+.card img ~ [class*="badge"],
+[class*="card"] [style*="position: absolute"],
+[class*="card"] [style*="position:fixed"] {
+  display: none !important;
+}
+</style>
+<style id="vm-strict-badge-css">
+/* === STRICT CARD BADGE CLEANUP === */
+.vm-hide-aff-badge {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+</style>
+<style id="vm-refinement-v2">
+/* === VOREX MART VISUAL REFINEMENT PASS 2 === */
+[class*="card"] h2,
+[class*="card"] h3,
+[class*="card"] h4,
+[class*="card"] [class*="title"] {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  line-height: 1.3 !important;
+  min-height: 2.6em;
+}
+
+.vm-dup-all-picks {
+  display: none !important;
+}
+</style>
+
+<style id="vm-seller-cta-style">
+@keyframes vmSellerPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45), 0 8px 20px -6px rgba(16, 185, 129, 0.55); }
+  50% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0), 0 10px 24px -6px rgba(16, 185, 129, 0.7); }
+}
+.vm-seller-cta {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  color: #02130c !important;
+  border: 1px solid rgba(167, 243, 208, 0.75) !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+  text-decoration: none !important;
+  white-space: nowrap;
+  animation: vmSellerPulse 2.4s infinite;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+.vm-seller-cta:hover {
+  transform: translateY(-1px) scale(1.02);
+  filter: brightness(1.06);
+}
+.vm-seller-cta-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  box-shadow: 0 0 8px #ffffff;
+  flex: 0 0 auto;
+}
+</style>
+
 </head>
 <body>
+<!-- === VOREX MART STORE FILTER BAR === -->
+<style id="vm-filter-bar-style">
+#vm-filter-bar {
+  max-width: 1200px;
+  margin: 14px auto 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  backdrop-filter: blur(10px);
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) repeat(3, minmax(130px, 1fr)) auto;
+  gap: 10px;
+  align-items: center;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+@media (max-width: 820px) {
+  #vm-filter-bar { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  #vm-filter-bar { grid-template-columns: 1fr; }
+}
+.vm-fb-input, .vm-fb-select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(2, 6, 23, 0.92);
+  color: #f8fafc;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.vm-fb-input:focus, .vm-fb-select:focus {
+  outline: none;
+  border-color: #38bdf8;
+}
+.vm-fb-reset {
+  padding: 9px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.16);
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vm-fb-reset:hover { background: rgba(56, 189, 248, 0.2); }
+.vm-fb-meta {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+</style>
+
+<div id="vm-filter-bar" aria-label="Marketplace Filters">
+  <input id="vm-fb-q" type="search" class="vm-fb-input" placeholder="Search items, shops, categories..." />
+  <select id="vm-fb-cat" class="vm-fb-select" aria-label="Category">
+    <option value="">All Categories</option>
+  </select>
+  <select id="vm-fb-seller" class="vm-fb-select" aria-label="Seller Shop">
+    <option value="">All Seller Shops</option>
+  </select>
+  <select id="vm-fb-sort" class="vm-fb-select" aria-label="Sort By">
+    <option value="default">Sort: Featured</option>
+    <option value="price-asc">Price: Low to High</option>
+    <option value="price-desc">Price: High to Low</option>
+  </select>
+  <button type="button" id="vm-fb-reset" class="vm-fb-reset">Reset</button>
+  <div class="vm-fb-meta">
+    <span id="vm-fb-status">Showing all catalog items</span>
+  </div>
+</div>
+
+<script id="vm-filter-bar-script">
+(function () {
+  let itemsData = [];
+
+  const qEl = document.getElementById("vm-fb-q");
+  const catEl = document.getElementById("vm-fb-cat");
+  const sellerEl = document.getElementById("vm-fb-seller");
+  const sortEl = document.getElementById("vm-fb-sort");
+  const resetEl = document.getElementById("vm-fb-reset");
+  const statusEl = document.getElementById("vm-fb-status");
+
+  function getPrice(it) {
+    const n = Number(it && (it.price ?? it.salePrice) || 0);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function populateSelects(list) {
+    const prevCat = catEl.value;
+    const prevSeller = sellerEl.value;
+
+    const cats = Array.from(new Set(list.map(function (it) {
+      return String(it.category || "").trim();
+    }).filter(Boolean))).sort();
+
+    const sellers = Array.from(new Set(list.map(function (it) {
+      return String(it.sellerName || it.source || "").trim();
+    }).filter(Boolean))).sort();
+
+    catEl.innerHTML = '<option value="">All Categories</option>' + cats.map(function (c) {
+      return '<option value="' + c.replace(/"/g, "&quot;") + '">' + c.replace(/</g, "&lt;") + "</option>";
+    }).join("");
+    if (cats.includes(prevCat)) catEl.value = prevCat;
+
+    sellerEl.innerHTML = '<option value="">All Seller Shops</option>' + sellers.map(function (s) {
+      return '<option value="' + s.replace(/"/g, "&quot;") + '">' + s.replace(/</g, "&lt;") + "</option>";
+    }).join("");
+    if (sellers.includes(prevSeller)) sellerEl.value = prevSeller;
+  }
+
+  function findProductCards() {
+    const all = Array.from(document.querySelectorAll('[class*="card"], [class*="product"], [class*="item"]'));
+    return all.filter(function (el) {
+      if (el.closest("#vm-filter-bar") || el.closest("#vm-order-dialog") || el.id === "vm-filter-bar") return false;
+      if (el.querySelector('[class*="card"], [class*="product"]')) return false;
+      return Boolean((el.textContent || "").trim());
+    });
+  }
+
+  function applyFilters() {
+    const q = String(qEl.value || "").trim().toLowerCase();
+    const cat = String(catEl.value || "").trim().toLowerCase();
+    const seller = String(sellerEl.value || "").trim().toLowerCase();
+    const sort = sortEl.value;
+
+    const matchedIds = new Set();
+    const filtered = itemsData.filter(function (it) {
+      const title = String(it.title || it.name || "").toLowerCase();
+      const desc = String(it.description || "").toLowerCase();
+      const iCat = String(it.category || "").toLowerCase();
+      const iSeller = String(it.sellerName || it.source || "").toLowerCase();
+
+      if (cat && iCat !== cat) return false;
+      if (seller && iSeller !== seller) return false;
+      if (q && !(title.includes(q) || desc.includes(q) || iCat.includes(q) || iSeller.includes(q))) return false;
+      return true;
+    });
+
+    if (sort === "price-asc") filtered.sort(function (a, b) { return getPrice(a) - getPrice(b); });
+    if (sort === "price-desc") filtered.sort(function (a, b) { return getPrice(b) - getPrice(a); });
+
+    filtered.forEach(function (it) {
+      const t = String(it.title || it.name || "").trim().toLowerCase();
+      if (t) matchedIds.add(t.slice(0, Math.min(24, t.length)));
+    });
+
+    const cards = findProductCards();
+    let visibleCount = 0;
+
+    cards.forEach(function (card) {
+      const text = (card.textContent || "").toLowerCase();
+      const knownItem = itemsData.find(function (it) {
+        const t = String(it.title || it.name || "").trim().toLowerCase();
+        return t && text.includes(t.slice(0, Math.min(24, t.length)));
+      });
+
+      if (!knownItem) {
+        card.style.display = (q || cat || seller) ? "none" : "";
+        if (!q && !cat && !seller) visibleCount += 1;
+        return;
+      }
+
+      const key = String(knownItem.title || knownItem.name || "").trim().toLowerCase().slice(0, Math.min(24, String(knownItem.title || knownItem.name || "").trim().length));
+      const show = matchedIds.has(key);
+      card.style.display = show ? "" : "none";
+      if (show) visibleCount += 1;
+    });
+
+    const parts = [];
+    if (itemsData.length) parts.push("Matched " + filtered.length + " of " + itemsData.length + " catalog items");
+    else parts.push("Visible cards: " + visibleCount);
+    if (q) parts.push('Search: "' + qEl.value.trim() + '"');
+    if (cat) parts.push("Category: " + catEl.value);
+    if (seller) parts.push("Shop: " + sellerEl.value);
+    statusEl.textContent = parts.join(" • ");
+  }
+
+  async function syncFilters() {
+    try {
+      const r = await fetch("/api/catalog");
+      if (r.ok) {
+        const d = await r.json();
+        itemsData = Array.isArray(d) ? d : (Array.isArray(d.items) ? d.items : []);
+        populateSelects(itemsData);
+      }
+    } catch {}
+    applyFilters();
+  }
+
+  qEl.addEventListener("input", applyFilters);
+  catEl.addEventListener("change", applyFilters);
+  sellerEl.addEventListener("change", applyFilters);
+  sortEl.addEventListener("change", applyFilters);
+  resetEl.addEventListener("click", function () {
+    qEl.value = "";
+    catEl.value = "";
+    sellerEl.value = "";
+    sortEl.value = "default";
+    applyFilters();
+  });
+
+  syncFilters();
+  setInterval(syncFilters, 4000);
+})();
+</script>
+<!-- === END VOREX MART STORE FILTER BAR === -->
   <div class="app-shell">
     <header class="topbar">
       <div class="search-box">
@@ -84,5 +472,659 @@
   </nav>
 
   <script src="/js/app.js"></script>
+
+<script id="vm-clean-aff-badges">
+(function () {
+  function stripBadges(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const candidates = scope.querySelectorAll("span, div, badge, small, em, strong, a, button");
+    for (const el of candidates) {
+      if (el.closest("header, nav, .filter-bar, [class*='filter'], [class*='tab'], [class*='nav'], [class*='banner'], [class*='hero'], [class*='notice']")) continue;
+      const txt = (el.textContent || "").trim();
+      if (/^affiliate$/i.test(txt) && el.children.length === 0) {
+        el.classList.add("vm-hide-aff-badge");
+        el.style.setProperty("display", "none", "important");
+      }
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => stripBadges(document), { once: true });
+  } else {
+    stripBadges(document);
+  }
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const n of m.addedNodes || []) {
+        if (n.nodeType === 1) stripBadges(n);
+      }
+    }
+  });
+  obs.observe(document.documentElement || document.body, { childList: true, subtree: true });
+})();
+</script>
+
+
+<script id="vm-ui-refinements">
+(function () {
+  function refineStorefront() {
+    // Keep only the first "All Picks" chip in top filter bars
+    const allPicksEls = Array.from(document.querySelectorAll("button, a, span, div")).filter((el) => {
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || "").trim();
+      return /^all picks$/i.test(t) && el.closest("header, nav, main, section, [class*='filter'], [class*='bar'], [class*='row']");
+    });
+    if (allPicksEls.length > 1) {
+      allPicksEls.slice(1).forEach((el) => {
+        const target = el.closest("button, a") || el;
+        target.classList.add("vm-dup-all-picks");
+        target.style.setProperty("display", "none", "important");
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", refineStorefront, { once: true });
+  } else {
+    refineStorefront();
+  }
+  const obs = new MutationObserver(() => refineStorefront());
+  obs.observe(document.documentElement || document.body, { childList: true, subtree: true });
+})();
+</script>
+
+
+<script id="vm-final-polish-v3">
+/* === VOREX MART FINAL DOM POLISH V3 === */
+(function () {
+  function cleanView() {
+    // Remove extra "All Picks" buttons after the first one
+    const picks = Array.from(document.querySelectorAll("button, a, span")).filter((el) => {
+      if (el.children.length > 0) return false;
+      return /^all picks$/i.test((el.textContent || "").trim());
+    });
+    picks.slice(1).forEach((el) => {
+      const btn = el.closest("button, a") || el;
+      btn.classList.add("vm-hidden-v3");
+    });
+
+    // Hide standalone "AFFILIATE" pills inside product cards
+    const badges = Array.from(document.querySelectorAll("span, div, small, em, strong")).filter((el) => {
+      if (el.children.length > 0) return false;
+      if (el.closest("header, nav, [class*='filter'], [class*='bar'], [class*='banner'], [class*='hero']")) return false;
+      return /^affiliate$/i.test((el.textContent || "").trim());
+    });
+    badges.forEach((el) => el.classList.add("vm-hidden-v3"));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", cleanView, { once: true });
+  } else {
+    cleanView();
+  }
+  new MutationObserver(cleanView).observe(document.documentElement || document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+
+
+<script id="vm-marketplace-bridge">
+/* === VOREX MART MARKETPLACE BUYER BRIDGE === */
+(function () {
+  let catalogCache = [];
+
+  function digitsOnly(v) {
+    return String(v || "").replace(/[^0-9]/g, "");
+  }
+
+  function buildWaLink(item) {
+    const phone = digitsOnly(item.whatsapp || item.sellerWhatsapp || "");
+    const seller = item.sellerName || item.source || "Seller";
+    const title = item.title || item.name || "Item";
+    const price = Number(item.price || item.salePrice || 0).toLocaleString();
+    const deliv = item.deliveryOption || "Islandwide Delivery & Pickup";
+    const pay = item.paymentOption || "Cash on Delivery / Bank Transfer";
+    const msg = encodeURIComponent(
+      `Hi ${seller}, I want to ask about "$${title}" (Rs. ${price}). Delivery: ${deliv} | Payment: ${pay}`
+    );
+    return phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+  }
+
+  function ensureSellerLink() {
+    const header = document.querySelector("header, nav, .top-bar, .topbar");
+    if (header && !header.querySelector('a[href="/seller"]')) {
+      const a = document.createElement("a");
+      a.href = "/seller";
+      a.className = "vm-seller-cta";
+      a.style.marginLeft = "8px";
+      a.innerHTML = '<span class="vm-seller-cta-dot"></span><span>Seller Cabinet • Sell Here</span>';
+      header.appendChild(a);
+    }
+  }
+
+  function enhanceCards() {
+    ensureSellerLink();
+    if (!catalogCache.length) return;
+    const cards = document.querySelectorAll('[class*="card"], [class*="product"], [class*="item"]');
+    cards.forEach((card) => {
+      if (card.querySelector(".vm-wa-box")) return;
+      const text = (card.textContent || "").toLowerCase();
+      const matched = catalogCache.find((it) => {
+        const t = String(it.title || it.name || "").trim().toLowerCase();
+        return t && text.includes(t.slice(0, Math.min(24, t.length)));
+      });
+      if (!matched) return;
+
+      const box = document.createElement("div");
+      box.className = "vm-wa-box";
+      box.style.cssText = "margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.14);display:flex;flex-direction:column;gap:6px;";
+
+      const meta = document.createElement("div");
+      meta.style.cssText = "font-size:11px;color:#94a3b8;line-height:1.35;";
+      meta.textContent = `Delivery: ${matched.deliveryOption || "Flexible"} • Payment: ${matched.paymentOption || "Flexible"}`;
+
+      const waBtn = document.createElement("a");
+      waBtn.href = buildWaLink(matched);
+      waBtn.target = "_blank";
+      waBtn.rel = "noopener";
+      waBtn.textContent = "WhatsApp Inquiry";
+      waBtn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:10px;background:#10b981;color:#03150f;font-weight:700;font-size:12px;text-decoration:none;width:fit-content;";
+
+      box.appendChild(meta);
+      box.appendChild(waBtn);
+      card.appendChild(box);
+    });
+  }
+
+  async function syncCatalog() {
+    try {
+      const r = await fetch("/api/catalog");
+      if (r.ok) {
+        const d = await r.json();
+        catalogCache = Array.isArray(d) ? d : (Array.isArray(d.items) ? d.items : []);
+      }
+    } catch {}
+    enhanceCards();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncCatalog, { once: true });
+  } else {
+    syncCatalog();
+  }
+  setInterval(syncCatalog, 3000);
+})();
+</script>
+
+<script id="vm-private-desk-guard">
+(function () {
+  const KEY_PARAM = "desk";
+  const SECRET_KEY = "vm-desk-lock";
+  const STORAGE_KEY = "vm_private_desk_ok";
+
+  function isLocalHost() {
+    const h = (location.hostname || "").toLowerCase();
+    return h === "127.0.0.1" || h === "localhost" || h === "::1";
+  }
+
+  function checkUnlockFromUrl() {
+    try {
+      const params = new URLSearchParams(location.search || "");
+      const val = params.get(KEY_PARAM);
+      if (val === "1" || val === SECRET_KEY) {
+        localStorage.setItem(STORAGE_KEY, "1");
+        return true;
+      }
+      if (val === "0" || val === "lock") {
+        localStorage.removeItem(STORAGE_KEY);
+        return false;
+      }
+    } catch {}
+    return false;
+  }
+
+  function isDeskUnlocked() {
+    checkUnlockFromUrl();
+    try {
+      return localStorage.getItem(STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function setDeskVisible(show) {
+    const nodes = Array.from(document.querySelectorAll("a, button, span, div"));
+    nodes.forEach((el) => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || "").trim();
+      if (/^desk$/i.test(t) || /^developer desk$/i.test(t)) {
+        const target = el.closest("a, button") || el;
+        if (show) {
+          target.style.removeProperty("display");
+          target.classList.remove("vm-desk-hidden");
+        } else {
+          target.style.setProperty("display", "none", "important");
+          target.classList.add("vm-desk-hidden");
+        }
+      }
+    });
+  }
+
+  function syncDeskVisibility() {
+    setDeskVisible(isDeskUnlocked());
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncDeskVisibility, { once: true });
+  } else {
+    syncDeskVisibility();
+  }
+  new MutationObserver(syncDeskVisibility).observe(document.documentElement || document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+
+<script id="vm-seller-cta-enhancer">
+(function () {
+  function highlightSellerCta() {
+    document.querySelectorAll('a[href="/seller"], a[href*="/seller"]').forEach((el) => {
+      if (el.dataset.vmEnhanced === "1") return;
+      el.dataset.vmEnhanced = "1";
+      el.classList.add("vm-seller-cta");
+      if (!el.querySelector(".vm-seller-cta-dot")) {
+        const label = (el.textContent || "Seller Cabinet").trim();
+        el.innerHTML = '<span class="vm-seller-cta-dot"></span><span>' + label + ' • Sell</span>';
+      }
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", highlightSellerCta, { once: true });
+  } else {
+    highlightSellerCta();
+  }
+  new MutationObserver(highlightSellerCta).observe(document.documentElement || document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+
+<!-- === VOREX MART BUYER PRODUCT & ORDER MODAL === -->
+<style id="vm-buyer-modal-style">
+@keyframes vmModalPop {
+  0% { opacity: 0; transform: translateY(12px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+#vm-order-backdrop {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(2, 6, 23, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: none; align-items: center; justify-content: center;
+  padding: 16px;
+}
+#vm-order-backdrop.open { display: flex; }
+#vm-order-dialog {
+  width: 100%; max-width: 550px; max-height: 90vh; overflow-y: auto;
+  background: linear-gradient(165deg, rgba(15, 23, 42, 0.96), rgba(5, 10, 22, 0.98));
+  color: #f8fafc;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 22px; padding: 20px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(16, 185, 129, 0.12);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  animation: vmModalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vm-m-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.vm-m-kicker {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 10.5px; color: #6ee7b7; font-weight: 800; letter-spacing: 0.06em;
+  text-transform: uppercase; margin-bottom: 4px;
+}
+.vm-m-close {
+  background: rgba(148, 163, 184, 0.14); color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px; width: 36px; height: 36px; cursor: pointer;
+  font-size: 15px; font-weight: 700;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.vm-m-close:hover { background: rgba(239, 68, 68, 0.25); transform: scale(1.04); }
+.vm-m-hero {
+  display: grid; grid-template-columns: 118px 1fr; gap: 14px; align-items: center;
+  background: rgba(2, 6, 23, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 16px; padding: 12px; margin-bottom: 14px;
+}
+@media (max-width: 480px) { .vm-m-hero { grid-template-columns: 1fr; } }
+.vm-m-hero img {
+  width: 100%; height: 108px; object-fit: cover;
+  border-radius: 12px; background: #020617;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+}
+.vm-m-title { font-size: 16.5px; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; }
+.vm-m-price {
+  display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(52, 211, 153, 0.35);
+  font-size: 14.5px; font-weight: 800; color: #6ee7b7;
+}
+.vm-m-seller { font-size: 12px; color: #94a3b8; margin-top: 7px; }
+.vm-m-terms {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+}
+@media (max-width: 480px) { .vm-m-terms { grid-template-columns: 1fr; } }
+.vm-m-term {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 13px; padding: 10px 12px; font-size: 12px; color: #e2e8f0;
+}
+.vm-m-term strong {
+  display: block; font-size: 10px; color: #7dd3fc;
+  letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 3px;
+}
+.vm-m-desc {
+  font-size: 12.5px; color: #cbd5e1; line-height: 1.55;
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 13px; padding: 11px 13px; margin-bottom: 14px;
+}
+.vm-m-grid { display: grid; grid-template-columns: 124px 1fr; gap: 10px; margin-bottom: 12px; }
+@media (max-width: 480px) { .vm-m-grid { grid-template-columns: 1fr; } }
+.vm-m-lbl { display: block; font-size: 11.5px; color: #cbd5e1; margin-bottom: 5px; font-weight: 700; }
+.vm-m-input {
+  width: 100%; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(2, 6, 23, 0.9); color: #f8fafc; font-size: 13px;
+  box-sizing: border-box; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.vm-m-input:focus {
+  outline: none; border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+.vm-m-actions {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; margin-top: 14px; padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+.vm-m-total { font-size: 14px; font-weight: 800; color: #f8fafc; }
+.vm-m-wa-btn {
+  padding: 11px 17px; border-radius: 12px; border: 1px solid rgba(167, 243, 208, 0.55);
+  cursor: pointer;
+  background: linear-gradient(135deg, #10b981, #059669); color: #02130c;
+  font-weight: 800; font-size: 13px; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 7px;
+  box-shadow: 0 10px 24px -8px rgba(16, 185, 129, 0.65);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.vm-m-wa-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.vm-m-open-btn {
+  margin-top: 6px; padding: 6px 11px; border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(16, 185, 129, 0.14));
+  color: #bae6fd; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  width: fit-content; transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.vm-m-open-btn:hover { transform: translateY(-1px); border-color: #38bdf8; }
+</style>
+
+<div id="vm-order-backdrop" role="dialog" aria-modal="true" aria-labelledby="vm-m-title">
+  <div id="vm-order-dialog">
+    <div class="vm-m-head">
+      <div>
+        <div class="vm-m-kicker">Product Details &amp; Direct Order</div>
+        <div id="vm-m-title" class="vm-m-title">Item Title</div>
+      </div>
+      <button type="button" id="vm-m-close" class="vm-m-close" aria-label="Close">✕</button>
+    </div>
+
+    <div class="vm-m-hero">
+      <img id="vm-m-img" src="" alt="" onerror="this.style.display='none'" />
+      <div>
+        <div id="vm-m-price" class="vm-m-price">Rs. 0</div>
+        <div id="vm-m-seller" class="vm-m-seller">Seller • Category</div>
+      </div>
+    </div>
+
+    <div class="vm-m-terms">
+      <div class="vm-m-term">
+        <strong>Delivery</strong>
+        <span id="vm-m-deliv">Islandwide Delivery &amp; Pickup</span>
+      </div>
+      <div class="vm-m-term">
+        <strong>Payment</strong>
+        <span id="vm-m-pay">Cash on Delivery / Bank Transfer</span>
+      </div>
+    </div>
+
+    <div id="vm-m-desc" class="vm-m-desc" style="display:none;"></div>
+
+    <div class="vm-m-grid">
+      <div>
+        <label class="vm-m-lbl" for="vm-m-qty">Quantity</label>
+        <input id="vm-m-qty" type="number" min="1" max="999" value="1" class="vm-m-input" />
+      </div>
+      <div>
+        <label class="vm-m-lbl" for="vm-m-buyer">Your Name &amp; Note (Size / Color / Area)</label>
+        <input id="vm-m-buyer" type="text" placeholder="e.g. Kasun - Need 2 pcs, delivery to Gampaha" class="vm-m-input" />
+      </div>
+    </div>
+
+    <div class="vm-m-actions">
+      <div id="vm-m-total" class="vm-m-total">Estimated Total: Rs. 0</div>
+      <a id="vm-m-wa-link" href="#" target="_blank" rel="noopener" class="vm-m-wa-btn">Order / Ask on WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+<script id="vm-buyer-modal-script">
+(function () {
+  let latestCatalog = [];
+  let activeItem = null;
+
+  const backdrop = document.getElementById("vm-order-backdrop");
+  const closeBtn = document.getElementById("vm-m-close");
+  const qtyInput = document.getElementById("vm-m-qty");
+  const buyerInput = document.getElementById("vm-m-buyer");
+  const totalEl = document.getElementById("vm-m-total");
+  const waLinkEl = document.getElementById("vm-m-wa-link");
+
+  function digitsOnly(v) {
+    return String(v || "").replace(/[^0-9]/g, "");
+  }
+
+  function unitPrice(item) {
+    const n = Number(item && (item.price ?? item.salePrice) || 0);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function refreshOrderLink() {
+    if (!activeItem) return;
+    const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+    qtyInput.value = qty;
+    const uPrice = unitPrice(activeItem);
+    const estTotal = uPrice * qty;
+    totalEl.textContent = "Estimated Total: Rs. " + estTotal.toLocaleString();
+
+    const phone = digitsOnly(activeItem.whatsapp || activeItem.sellerWhatsapp || "");
+    const seller = activeItem.sellerName || activeItem.source || "Seller";
+    const title = activeItem.title || activeItem.name || "Item";
+    const deliv = activeItem.deliveryOption || "Islandwide Delivery & Pickup";
+    const pay = activeItem.paymentOption || "Cash on Delivery / Bank Transfer";
+    const note = String(buyerInput.value || "").trim();
+
+    let msg = 'Hi ' + seller + ', I would like to order "' + title + '" (Qty: ' + qty + ', Unit: Rs. ' + uPrice.toLocaleString() + ', Total: Rs. ' + estTotal.toLocaleString() + '). Delivery: ' + deliv + ' | Payment: ' + pay;
+    if (note) msg += " | Buyer Note: " + note;
+
+    const encoded = encodeURIComponent(msg);
+    waLinkEl.href = phone ? ("https://wa.me/" + phone + "?text=" + encoded) : ("https://wa.me/?text=" + encoded);
+  }
+
+  function openModal(item) {
+    activeItem = item;
+    const imgEl = document.getElementById("vm-m-img");
+    const src = String((item && (item.image || item.img || item.thumbnail)) || "").trim();
+    if (src) {
+      imgEl.src = src;
+      imgEl.style.display = "block";
+    } else {
+      imgEl.removeAttribute("src");
+      imgEl.style.display = "none";
+    }
+    document.getElementById("vm-m-title").textContent = (item && (item.title || item.name)) || "Product";
+    document.getElementById("vm-m-price").textContent = "Rs. " + unitPrice(item).toLocaleString();
+    document.getElementById("vm-m-seller").textContent =
+      ((item && (item.sellerName || item.source)) || "Vortex Mart Seller") + " • " + ((item && item.category) || "General");
+    document.getElementById("vm-m-deliv").textContent = (item && item.deliveryOption) || "Islandwide Delivery & Pickup";
+    document.getElementById("vm-m-pay").textContent = (item && item.paymentOption) || "Cash on Delivery / Bank Transfer";
+
+    const descEl = document.getElementById("vm-m-desc");
+    const desc = String((item && item.description) || "").trim();
+    if (desc) {
+      descEl.textContent = desc;
+      descEl.style.display = "block";
+    } else {
+      descEl.textContent = "";
+      descEl.style.display = "none";
+    }
+
+    qtyInput.value = "1";
+    buyerInput.value = "";
+    refreshOrderLink();
+    backdrop.classList.add("open");
+  }
+
+  function closeModal() {
+    backdrop.classList.remove("open");
+    activeItem = null;
+  }
+
+  closeBtn.addEventListener("click", closeModal);
+  backdrop.addEventListener("click", function (e) {
+    if (e.target === backdrop) closeModal();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
+  });
+  qtyInput.addEventListener("input", refreshOrderLink);
+  buyerInput.addEventListener("input", refreshOrderLink);
+
+  function matchCardToItem(card) {
+    if (!latestCatalog.length) return null;
+    const text = (card.textContent || "").toLowerCase();
+    return latestCatalog.find(function (it) {
+      const t = String(it.title || it.name || "").trim().toLowerCase();
+      return t && text.includes(t.slice(0, Math.min(24, t.length)));
+    }) || null;
+  }
+
+  function attachDetailTriggers() {
+    if (!latestCatalog.length) return;
+    const cards = document.querySelectorAll('[class*="card"], [class*="product"], [class*="item"]');
+    cards.forEach(function (card) {
+      if (card.closest("#vm-order-dialog") || card.querySelector(".vm-m-open-btn")) return;
+      const item = matchCardToItem(card);
+      if (!item) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "vm-m-open-btn";
+      btn.textContent = "Details & Order";
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openModal(item);
+      });
+
+      const waBox = card.querySelector(".vm-wa-box");
+      if (waBox) waBox.appendChild(btn);
+      else card.appendChild(btn);
+    });
+  }
+
+  async function pollCatalog() {
+    try {
+      const r = await fetch("/api/catalog");
+      if (r.ok) {
+        const d = await r.json();
+        latestCatalog = Array.isArray(d) ? d : (Array.isArray(d.items) ? d.items : []);
+      }
+    } catch {}
+    attachDetailTriggers();
+  }
+
+  pollCatalog();
+  setInterval(pollCatalog, 3000);
+})();
+</script>
+<!-- === END VOREX MART BUYER PRODUCT & ORDER MODAL === -->
+<!-- === STORE STOCK BADGES & ORDER GUARD === -->
+<script id="vm-store-stock-script">
+(function () {
+  let catalogMap = [];
+
+  async function refreshStockCatalog() {
+    try {
+      const r = await fetch("/api/catalog");
+      if (!r.ok) return;
+      const d = await r.json();
+      catalogMap = Array.isArray(d) ? d : (Array.isArray(d.items) ? d.items : []);
+      applyStockBadges();
+    } catch (_) {}
+  }
+
+  function applyStockBadges() {
+    if (!catalogMap.length) return;
+    const cards = Array.from(document.querySelectorAll('[class*="card"], [class*="product"], [class*="item"]')).filter(function (el) {
+      if (el.closest("#vm-filter-bar") || el.closest("#vm-order-dialog") || el.id === "vm-filter-bar") return false;
+      if (el.querySelector('[class*="card"], [class*="product"]')) return false;
+      return Boolean((el.textContent || "").trim());
+    });
+
+    cards.forEach(function (card) {
+      const text = (card.textContent || "").toLowerCase();
+      const matched = catalogMap.find(function (it) {
+        const t = String(it.title || it.name || "").trim().toLowerCase();
+        return t && text.includes(t.slice(0, Math.min(24, t.length)));
+      });
+      if (!matched) return;
+
+      const st = String(matched.stockStatus || "in_stock");
+      let pill = card.querySelector(".vm-store-stock-pill");
+      if (!pill) {
+        pill = document.createElement("div");
+        pill.className = "vm-store-stock-pill";
+        pill.style.cssText = "display:inline-block;margin:6px 0 2px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;";
+        card.insertBefore(pill, card.firstChild);
+      }
+
+      if (st === "out_of_stock") {
+        pill.textContent = "Out of Stock";
+        pill.style.background = "rgba(239,68,68,0.2)";
+        pill.style.color = "#fca5a5";
+        card.style.opacity = "0.78";
+      } else if (st === "low_stock") {
+        pill.textContent = "Low Stock • Order Soon";
+        pill.style.background = "rgba(245,158,11,0.2)";
+        pill.style.color = "#fcd34d";
+        card.style.opacity = "1";
+      } else {
+        pill.textContent = "In Stock";
+        pill.style.background = "rgba(16,185,129,0.2)";
+        pill.style.color = "#6ee7b7";
+        card.style.opacity = "1";
+      }
+    });
+  }
+
+  refreshStockCatalog();
+  setInterval(refreshStockCatalog, 4000);
+})();
+</script>
+<!-- === END STORE STOCK BADGES & ORDER GUARD === -->
 </body>
 </html>

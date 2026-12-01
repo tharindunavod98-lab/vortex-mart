@@ -1,8 +1,8 @@
 {
   "currency": "LKR",
   "defaultPrice": 1950,
-  "trainedRuns": 3,
-  "lastTrainedAt": "2026-12-01T12:19:05.362Z",
+  "trainedRuns": 74,
+  "lastTrainedAt": "2026-12-01T23:13:56.122Z",
   "categoryOverrides": {
     "lenovo original xt88 in ear blue": "essentials",
     "lenovo le253 tws bluetooth 6.0 e": "essentials",
@@ -12,7 +12,8 @@
     "tws wireless earbuds bluetooth 5": "tech",
     "usb flexible bendable fan for po": "tech",
     "new luxury sports car wheel rim ": "watch",
-    "luxury white edition arabica aur": "watch"
+    "luxury white edition arabica aur": "watch",
+    "original lenovo lp40pro tws blue": "tech"
   },
   "securityAlerts": []
 }

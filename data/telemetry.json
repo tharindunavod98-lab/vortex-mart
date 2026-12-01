@@ -1,13 +1,30 @@
 {
-  "pageViews": 7,
-  "outboundClicks": 1,
+  "pageViews": 77,
+  "outboundClicks": 15,
   "daily": {
     "2026-11-29": {
-      "views": 7,
-      "clicks": 1
+      "views": 10,
+      "clicks": 2
+    },
+    "2026-11-30": {
+      "views": 25,
+      "clicks": 7
+    },
+    "2026-12-01": {
+      "views": 42,
+      "clicks": 6
     }
   },
   "itemClicks": {
-    "vm-mx1sqxyh-4knu": 1
+    "vm-mx1sqxyh-4knu": 2,
+    "vm-mx23geti-788y": 2,
+    "vm-mx1seemx-kff8": 1,
+    "vm-mx1c8ta9-pt22": 1,
+    "vm-mx3clc3i-7m8m": 1,
+    "vm-mx3dia38-p13z": 2,
+    "vm-mx4nb97v-pqt6": 2,
+    "vm-mx4n7866-w5j2": 2,
+    "vm-mx4obteq-d5vr": 1,
+    "vm-mx4mj1uk-3og3": 1
   }
 }

@@ -1,9 +1,7 @@
 node_modules/
 .env
-.logs/
+*.log
 *.bak*
-watch-clean.jpg
-watch-data-url.txt
-*.speedbak
-data/backups/
-*.bak_rs_*
+data/sellers.json
+public/uploads/*
+!public/uploads/.gitkeep

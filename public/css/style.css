@@ -926,3 +926,166 @@ body.gallery-mode .quality-note {
     font-size: 11.5px;
   }
 }
+
+
+/* === VOREX MART PREMIUM GLASSMORPHIC POLISH === */
+:root {
+  --vm-glass-bg: rgba(15, 23, 42, 0.72);
+  --vm-glass-border: rgba(148, 163, 184, 0.18);
+  --vm-accent-glow: rgba(56, 189, 248, 0.22);
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.14), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.11), transparent 38%),
+    linear-gradient(180deg, #060b16 0%, #091122 55%, #060b16 100%) !important;
+  color: #f1f5f9;
+}
+
+/* Keep product images clean without floating promo/affiliate stamps over photos */
+.product-card img,
+.item-card img,
+.card img,
+[class*="product"] img,
+[class*="card"] img {
+  object-fit: cover;
+  border-radius: 12px;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+
+.product-card:active img,
+.item-card:active img,
+.card:active img {
+  transform: scale(0.985);
+}
+
+/* Hide floating stamp badges that sit on top of product images */
+.product-card .badge,
+.product-card [class*="badge"],
+.product-card [class*="stamp"],
+.product-card [class*="ribbon"],
+.item-card .badge,
+.item-card [class*="badge"],
+.card .badge,
+.card [class*="badge"] {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  width: fit-content;
+  margin-top: 6px;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #34d399 !important;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+}
+
+/* Glassmorphic surface polish for cards, panels, and pills */
+.hero,
+.banner,
+.notice,
+.filter-bar,
+.product-card,
+.item-card,
+.card,
+.bottom-nav,
+nav {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.product-card,
+.item-card,
+.card {
+  background: linear-gradient(155deg, rgba(17, 26, 46, 0.86), rgba(9, 15, 30, 0.92)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.product-card:hover,
+.item-card:hover,
+.card:hover {
+  border-color: rgba(56, 189, 248, 0.42) !important;
+  box-shadow: 0 16px 34px -12px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+button,
+.btn,
+a[role="button"] {
+  transition: transform 0.16s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+button:active,
+.btn:active,
+a[role="button"]:active {
+  transform: scale(0.965);
+}
+
+
+/* === CLEAN PHOTO OVERLAY FIX === */
+[class*="card"] > [class*="badge"],
+[class*="card"] > span[class*="aff"],
+[class*="card"] > div[class*="aff"],
+.product-card img ~ [class*="badge"],
+.item-card img ~ [class*="badge"],
+.card img ~ [class*="badge"],
+[class*="card"] [style*="position: absolute"],
+[class*="card"] [style*="position:fixed"] {
+  display: none !important;
+}
+
+
+/* === STRICT CARD BADGE CLEANUP === */
+.vm-hide-aff-badge {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+
+/* === VOREX MART VISUAL REFINEMENT PASS 2 === */
+[class*="card"] h2,
+[class*="card"] h3,
+[class*="card"] h4,
+[class*="card"] [class*="title"] {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  line-height: 1.3 !important;
+  min-height: 2.6em;
+}
+
+.vm-dup-all-picks {
+  display: none !important;
+}
+
+
+/* === VOREX MART FINAL POLISH V3 === */
+[class*="card"] h2,
+[class*="card"] h3,
+[class*="card"] h4,
+[class*="card"] [class*="title"] {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  line-height: 1.32 !important;
+  min-height: 2.64em;
+}
+
+.vm-hidden-v3 {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+[class*="card"] {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
