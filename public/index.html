@@ -401,7 +401,7 @@ a[role="button"]:active {
         <span>🔍</span>
         <input id="searchInput" type="search" placeholder="Search items, brands, codes..." autocomplete="off" />
       </div>
-      <a href="/owner" class="stats-pill" title="Developer &amp; Authorized Staff Desk">🔐 Desk</a>
+      <a href="/owner" class="stats-pill" title="Developer &amp; Authorized Staff Desk" style="display:none !important;">🔐 Desk</a>
     </header>
 
     <main class="wrap">
@@ -679,7 +679,7 @@ a[role="button"]:active {
     try {
       const params = new URLSearchParams(location.search || "");
       const val = params.get(KEY_PARAM);
-      if (val === "1" || val === SECRET_KEY) {
+      if (val === SECRET_KEY) {
         localStorage.setItem(STORAGE_KEY, "1");
         return true;
       }
