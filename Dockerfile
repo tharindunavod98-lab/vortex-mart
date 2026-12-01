@@ -1,0 +1,10 @@
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev || npm install --omit=dev
+COPY . .
+RUN mkdir -p data public/uploads && chmod -R 777 data public/uploads
+ENV NODE_ENV=production
+ENV PORT=7860
+EXPOSE 7860
+CMD ["npm", "start"]

@@ -6,6 +6,15 @@ const express = require("express");
 const { STORE_CONFIG, CATEGORIES, INITIAL_ITEMS } = require("./config/catalog");
 
 const app = express();
+// === PRIVATE DEV DESK ROUTE GUARD ===
+app.use("/desk", (req, res, next) => {
+  const host = String(req.hostname || "").toLowerCase();
+  const isLocal = host === "127.0.0.1" || host === "localhost" || host === "::1";
+  const key = String(req.query?.key || req.query?.desk || req.headers["x-desk-key"] || "");
+  const expected = process.env.DESK_KEY || "vm-desk-lock";
+  if (isLocal || key === expected) return next();
+  return res.status(403).send("Developer Desk is private.");
+});
 const PORT = Number(process.env.PORT || 3000);
 const DEV_PIN = String(process.env.DEV_PIN || "9999").trim();
 const STAFF_PINS = String(process.env.STAFF_PINS || "")
@@ -18,8 +27,37 @@ const DATA_FILE = path.join(__dirname, "data", "catalog.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
 
 app.use(express.json({ limit: "10mb" }));
+
+// === EXTERNAL SECURITY & IMAGE AUTO-RESIZE HELPERS ===
+const { execFile } = require("child_process");
+
+function optimizeUploadedImage(absPath) {
+  try {
+    if (!absPath || !fs.existsSync(absPath)) return;
+    if (!/\.(jpe?g|png|webp)$/i.test(absPath)) return;
+    execFile("magick", [absPath, "-auto-orient", "-strip", "-resize", "1080x1080>", "-quality", "82", absPath], (err) => {
+      if (err) {
+        execFile("convert", [absPath, "-auto-orient", "-strip", "-resize", "1080x1080>", "-quality", "82", absPath], () => {});
+      }
+    });
+  } catch (_) {}
+}
+
+app.use((req, res, next) => {
+  const p = decodeURIComponent(req.path || "");
+  if (/^\/(data|scripts|node_modules|\.git|\.env)(\/|$)/i.test(p) || /\.bak/i.test(p)) {
+    return res.status(403).json({ ok: false, error: "Forbidden" });
+  }
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
+// === END EXTERNAL SECURITY & IMAGE AUTO-RESIZE HELPERS ===
+
+
 app.use("/uploads", (req, res, next) => {
-  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
   next();
 });
 /* === VOREX_PAGEVIEW_MIDDLEWARE: Count real "/" document hits before static handler === */
@@ -1368,6 +1406,412 @@ setInterval(() => {
   } catch {}
 }, 5 * 60 * 1000);
 
+// === SELLER EMAIL LOGIN & CABINET SYNC (MAIN STORE SHARED CATALOG) ===
+const SELLERS_FILE = path.join(__dirname, "data", "sellers.json");
+const SELLER_UPLOADS_DIR = path.join(__dirname, "public", "uploads", "sellers");
+
+function readSellers() {
+  try {
+    if (!fs.existsSync(SELLERS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(SELLERS_FILE, "utf8"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeSellers(list) {
+  fs.mkdirSync(path.dirname(SELLERS_FILE), { recursive: true });
+  fs.writeFileSync(SELLERS_FILE, JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8");
+}
+
+function hashSecret(secret) {
+  const salt = crypto.randomBytes(12).toString("hex");
+  const digest = crypto.scryptSync(String(secret), salt, 32).toString("hex");
+  return salt + ":" + digest;
+}
+
+function verifySecret(secret, stored) {
+  if (!stored || !String(stored).includes(":")) return false;
+  const parts = String(stored).split(":");
+  const salt = parts[0];
+  const expected = parts[1];
+  const actual = crypto.scryptSync(String(secret), salt, 32).toString("hex");
+  return crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(expected, "hex"));
+}
+
+function sanitizeSeller(s) {
+  if (!s) return null;
+  return {
+    id: s.id,
+    email: s.email,
+    shopName: s.shopName || s.email.split("@")[0],
+    whatsapp: s.whatsapp || "",
+    defaultDelivery: s.defaultDelivery || "Islandwide Delivery & Pickup",
+    defaultPayment: s.defaultPayment || "Cash on Delivery / Bank Transfer",
+    status: s.status || "active",
+    createdAt: s.createdAt
+  };
+}
+
+function isValidEmail(val) {
+  return typeof val === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
+}
+
+function isSafeImageRef(raw) {
+  if (!raw) return true;
+  const s = String(raw).trim();
+  if (s.startsWith("/uploads/")) return true;
+  try {
+    const u = new URL(s);
+    if (!["http:", "https:"].includes(u.protocol)) return false;
+    const h = u.hostname.toLowerCase();
+    if (h === "localhost" || h === "127.0.0.1" || h === "0.0.0.0" || h.endsWith(".local")) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isSafeDestinationUrl(raw) {
+  if (!raw) return true;
+  try {
+    const u = new URL(String(raw).trim());
+    if (!["http:", "https:"].includes(u.protocol)) return false;
+    const h = u.hostname.toLowerCase();
+    if (h === "localhost" || h === "127.0.0.1" || h === "0.0.0.0" || h.endsWith(".local")) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Shop Agent: normalizes seller item fields cleanly for Main Store & flags clear seller fixes on error
+function runShopAgentOnItem(rawBody, sellerRecord, prevItem) {
+  const email = String(rawBody?.email || rawBody?.sellerEmail || (prevItem && prevItem.sellerEmail) || "").trim().toLowerCase();
+  if (!isValidEmail(email)) {
+    return { ok: false, error: "Seller session missing. Please sign in again with your seller email." };
+  }
+
+  const rawTitle = rawBody?.title !== undefined ? String(rawBody.title).trim() : (prevItem ? String(prevItem.title || "").trim() : "");
+  if (!rawTitle || rawTitle.length < 2) {
+    return { ok: false, error: "Item Title වැරදියි/හිස්: අඩුම තරමේ අකුරු 2ක පැහැදිලි product title එකක් ඇතුළත් කරන්න." };
+  }
+
+  const rawPrice = rawBody?.price !== undefined ? Number(rawBody.price) : Number(prevItem ? (prevItem.price ?? 0) : NaN);
+  if (!Number.isFinite(rawPrice) || rawPrice < 0) {
+    return { ok: false, error: "Price වැරදියි: 0 හෝ ඊට වැඩි වලංගු Rs. අගයක් (number) ඇතුළත් කරන්න." };
+  }
+
+  const rawImage = rawBody?.image !== undefined ? String(rawBody.image).trim() : (prevItem ? String(prevItem.image || "").trim() : "");
+  if (!isSafeImageRef(rawImage)) {
+    return { ok: false, error: "Photo / Image URL වැරදියි: Photo එක upload කරන්න හරි valid http(s) / /uploads/... link එකක් දෙන්න." };
+  }
+
+  const rawDest = rawBody?.destinationUrl !== undefined ? String(rawBody.destinationUrl).trim() : (prevItem ? String(prevItem.destinationUrl || "").trim() : "");
+  if (!isSafeDestinationUrl(rawDest)) {
+    return { ok: false, error: "Product Link වැරදියි: Link එකක් දානවා නම් https:// වලින් පටන් ගන්නා valid URL එකක් දෙන්න." };
+  }
+
+  const cleanTitle = rawTitle.replace(/\s+/g, " ").slice(0, 140);
+  const rawCat = rawBody?.category !== undefined ? String(rawBody.category).trim() : (prevItem ? String(prevItem.category || "General").trim() : "General");
+  const category = (rawCat || "General").replace(/\s+/g, " ").slice(0, 40);
+
+  const shopName = String(
+    rawBody?.sellerName ||
+    (sellerRecord && sellerRecord.shopName) ||
+    (prevItem && prevItem.sellerName) ||
+    email.split("@")[0] ||
+    "Seller"
+  ).trim().slice(0, 60);
+
+  const whatsapp = String(
+    rawBody?.whatsapp !== undefined
+      ? rawBody.whatsapp
+      : ((sellerRecord && sellerRecord.whatsapp) || (prevItem && prevItem.whatsapp) || "")
+  ).trim();
+
+  const deliveryOption = String(
+    rawBody?.deliveryOption !== undefined
+      ? rawBody.deliveryOption
+      : ((sellerRecord && sellerRecord.defaultDelivery) || (prevItem && prevItem.deliveryOption) || "Islandwide Delivery & Pickup")
+  ).trim() || "Islandwide Delivery & Pickup";
+
+  const paymentOption = String(
+    rawBody?.paymentOption !== undefined
+      ? rawBody.paymentOption
+      : ((sellerRecord && sellerRecord.defaultPayment) || (prevItem && prevItem.paymentOption) || "Cash on Delivery / Bank Transfer")
+  ).trim() || "Cash on Delivery / Bank Transfer";
+
+  const description = String(
+    rawBody?.description !== undefined ? rawBody.description : ((prevItem && prevItem.description) || "")
+  ).trim().slice(0, 600);
+
+  const status = rawBody?.status === "draft" ? "draft" : "active";
+
+  return {
+    ok: true,
+    item: {
+      email,
+      title: cleanTitle,
+      name: cleanTitle,
+      category,
+      price: Math.round(rawPrice),
+      salePrice: Math.round(rawPrice),
+      image: rawImage,
+      destinationUrl: rawDest,
+      url: rawDest,
+      sellerEmail: email,
+      sellerName: shopName,
+      source: shopName,
+      whatsapp,
+      deliveryOption,
+      paymentOption,
+      description,
+      status
+    }
+  };
+}
+
+function parseMultipartSingleFile(req) {
+  return new Promise((resolve, reject) => {
+    const ct = String(req.headers["content-type"] || "");
+    const m = ct.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
+    if (!m) return reject(new Error("Multipart boundary missing."));
+    const boundary = Buffer.from("--" + (m[1] || m[2]));
+    const chunks = [];
+    req.on("data", (d) => chunks.push(d));
+    req.on("end", () => {
+      const buf = Buffer.concat(chunks);
+      let pos = buf.indexOf(boundary);
+      while (pos !== -1) {
+        const partStart = pos + boundary.length;
+        if (buf.slice(partStart, partStart + 2).equals(Buffer.from("--"))) break;
+        const headerEnd = buf.indexOf(Buffer.from("\r\n\r\n"), partStart);
+        if (headerEnd === -1) break;
+        const rawHeaders = buf.slice(partStart, headerEnd).toString("utf8");
+        const bodyStart = headerEnd + 4;
+        const nextBoundary = buf.indexOf(boundary, bodyStart);
+        if (nextBoundary === -1) break;
+        const partBody = buf.slice(bodyStart, nextBoundary - 2);
+        const fnMatch = rawHeaders.match(/filename="([^"]+)"/i);
+        const ctMatch = rawHeaders.match(/Content-Type:\s*([^\r\n]+)/i);
+        if (fnMatch) {
+          return resolve({
+            filename: fnMatch[1],
+            mime: (ctMatch ? ctMatch[1] : "").trim().toLowerCase(),
+            data: partBody
+          });
+        }
+        pos = nextBoundary;
+      }
+      reject(new Error("Photo file එකක් හමුවුණේ නැහැ. PNG, JPG, WEBP හෝ GIF image එකක් තෝරන්න."));
+    });
+    req.on("error", reject);
+  });
+}
+
+
+app.get("/api/catalog", (req, res) => {
+  try {
+    const items = typeof readCatalog === "function"
+      ? readCatalog()
+      : JSON.parse(fs.readFileSync(path.join(__dirname, "data", "catalog.json"), "utf8"));
+    const list = Array.isArray(items) ? items : [];
+    res.json({ ok: true, count: list.length, items: list });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message || "Failed to load catalog." });
+  }
+});
+
+app.get("/seller", (req, res) => {
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
+  res.sendFile(path.join(PUBLIC_DIR, "seller.html"));
+});
+
+app.post("/api/seller/upload", async (req, res) => {
+  try {
+    const file = await parseMultipartSingleFile(req);
+    const allowedMime = {
+      "image/png": ".png",
+      "image/jpeg": ".jpg",
+      "image/jpg": ".jpg",
+      "image/webp": ".webp",
+      "image/gif": ".gif"
+    };
+    const ext = allowedMime[file.mime];
+    if (!ext) return res.status(400).json({ error: "Photo format වැරදියි: PNG, JPG, WEBP, හෝ GIF photo එකක් පමණක් upload කරන්න." });
+    if (!file.data || file.data.length === 0 || file.data.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ error: "Photo size වැරදියි: File size එක 5MB ට අඩු විය යුතුයි." });
+    }
+    fs.mkdirSync(SELLER_UPLOADS_DIR, { recursive: true });
+    const safeName = "seller_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) + ext;
+    fs.writeFileSync(path.join(SELLER_UPLOADS_DIR, safeName), file.data);
+    return res.status(201).json({ ok: true, url: "/uploads/sellers/" + safeName });
+  } catch (err) {
+    return res.status(400).json({ error: err.message || "Photo upload failed. Try again." });
+  }
+});
+
+app.post("/api/seller/register", (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = String(req.body?.password || "");
+  const shopName = String(req.body?.shopName || "").trim();
+  const whatsapp = String(req.body?.whatsapp || "").trim();
+
+  if (!isValidEmail(email)) return res.status(400).json({ error: "Email වැරදියි: වලංගු email address එකක් ඇතුළත් කරන්න." });
+  if (password.length < 4) return res.status(400).json({ error: "Password / PIN කෙටි වැඩියි: අවම අකුරු හෝ ඉලක්කම් 4ක් ඇතුළත් කරන්න." });
+
+  const sellers = readSellers();
+  const exists = sellers.find((s) => String(s.email || "").toLowerCase() === email);
+  if (exists) {
+    return res.status(409).json({ error: "මේ email එකෙන් දැනටමත් seller account එකක් තියෙනවා. Seller Sign In tab එකෙන් login වෙන්න." });
+  }
+
+  const seller = {
+    id: "seller_" + Date.now(),
+    email,
+    passwordHash: hashSecret(password),
+    shopName: shopName || email.split("@")[0],
+    whatsapp,
+    defaultDelivery: "Islandwide Delivery & Pickup",
+    defaultPayment: "Cash on Delivery / Bank Transfer",
+    status: "active",
+    createdAt: new Date().toISOString()
+  };
+  sellers.push(seller);
+  writeSellers(sellers);
+  return res.status(201).json({ ok: true, isFirstTime: true, seller: sanitizeSeller(seller) });
+});
+
+app.post("/api/seller/login", (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = String(req.body?.password || "");
+
+  if (!isValidEmail(email)) return res.status(400).json({ error: "Email වැරදියි: වලංගු seller email එකක් ඇතුළත් කරන්න." });
+  if (!password) return res.status(400).json({ error: "Password / PIN හිස්: ඔයාගේ password හෝ PIN එක ඇතුළත් කරන්න." });
+
+  const sellers = readSellers();
+  const seller = sellers.find((s) => String(s.email || "").toLowerCase() === email);
+  if (!seller) {
+    return res.status(404).json({ error: "මේ email එකෙන් account එකක් හමුවුණේ නැහැ. Create Seller Account tab එකෙන් register වෙන්න." });
+  }
+
+  if (!seller.passwordHash) {
+    if (password.length < 4) return res.status(400).json({ error: "අවම අකුරු/ඉලක්කම් 4ක password / PIN එකක් set කරන්න." });
+    seller.passwordHash = hashSecret(password);
+    writeSellers(sellers);
+  } else if (!verifySecret(password, seller.passwordHash)) {
+    return res.status(401).json({ error: "Email හෝ Password / PIN වැරදියි. නැවත පරීක්ෂා කරන්න." });
+  }
+
+  return res.json({ ok: true, isFirstTime: false, seller: sanitizeSeller(seller) });
+});
+
+app.post("/api/seller/profile", (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  if (!isValidEmail(email)) return res.status(400).json({ error: "Valid email is required." });
+  const sellers = readSellers();
+  const seller = sellers.find((s) => String(s.email || "").toLowerCase() === email);
+  if (!seller) return res.status(404).json({ error: "Seller account not found." });
+
+  const nextShop = String(req.body?.shopName || "").trim();
+  if (!nextShop) return res.status(400).json({ error: "Shop Name හිස් විය නොහැක: ඔයාගේ shop name එක ඇතුළත් කරන්න." });
+
+  seller.shopName = nextShop;
+  seller.whatsapp = String(req.body?.whatsapp ?? seller.whatsapp ?? "").trim();
+  seller.defaultDelivery = String(req.body?.defaultDelivery ?? seller.defaultDelivery ?? "Islandwide Delivery & Pickup").trim();
+  seller.defaultPayment = String(req.body?.defaultPayment ?? seller.defaultPayment ?? "Cash on Delivery / Bank Transfer").trim();
+  seller.updatedAt = new Date().toISOString();
+  writeSellers(sellers);
+
+  const catalog = readCatalog();
+  let updated = 0;
+  const nextCatalog = catalog.map((it) => {
+    if (String(it.sellerEmail || "").toLowerCase() === email) {
+      updated += 1;
+      return {
+        ...it,
+        sellerName: seller.shopName,
+        source: seller.shopName,
+        whatsapp: seller.whatsapp || it.whatsapp || "",
+        updatedAt: new Date().toISOString()
+      };
+    }
+    return it;
+  });
+  if (updated > 0) writeCatalog(nextCatalog);
+  return res.json({ ok: true, seller: sanitizeSeller(seller) });
+});
+
+app.get("/api/seller/items", (req, res) => {
+  const email = String(req.query?.email || "").trim().toLowerCase();
+  if (!isValidEmail(email)) return res.status(400).json({ error: "Valid email is required." });
+  const sellers = readSellers();
+  const seller = sellers.find((s) => String(s.email || "").toLowerCase() === email) || null;
+  const catalog = readCatalog();
+  const items = catalog.filter((it) => String(it.sellerEmail || "").toLowerCase() === email);
+  return res.json({ ok: true, email, seller: sanitizeSeller(seller), items });
+});
+
+app.post("/api/seller/items", (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const sellers = readSellers();
+  const seller = sellers.find((s) => String(s.email || "").toLowerCase() === email) || null;
+
+  const agentResult = runShopAgentOnItem(req.body, seller, null);
+  if (!agentResult.ok) return res.status(400).json({ error: agentResult.error });
+
+  const catalog = readCatalog();
+  const now = new Date().toISOString();
+  const newItem = {
+    id: "item_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    ...agentResult.item,
+    clicks: 0,
+    createdAt: now,
+    updatedAt: now
+  };
+  catalog.unshift(newItem);
+  writeCatalog(catalog);
+  return res.status(201).json({ ok: true, item: newItem });
+});
+
+app.patch("/api/seller/items/:id", (req, res) => {
+  const email = String(req.body?.email || req.query?.email || "").trim().toLowerCase();
+  const id = String(req.params?.id || "").trim();
+  if (!isValidEmail(email)) return res.status(400).json({ error: "Valid email is required." });
+
+  const catalog = readCatalog();
+  const idx = catalog.findIndex((it) => String(it.id) === id && String(it.sellerEmail || "").toLowerCase() === email);
+  if (idx === -1) return res.status(404).json({ error: "මේ item එක cabinet එකේ හමුවුණේ නැහැ." });
+
+  const sellers = readSellers();
+  const seller = sellers.find((s) => String(s.email || "").toLowerCase() === email) || null;
+
+  const agentResult = runShopAgentOnItem(req.body, seller, catalog[idx]);
+  if (!agentResult.ok) return res.status(400).json({ error: agentResult.error });
+
+  const updated = {
+    ...catalog[idx],
+    ...agentResult.item,
+    updatedAt: new Date().toISOString()
+  };
+  catalog[idx] = updated;
+  writeCatalog(catalog);
+  return res.json({ ok: true, item: updated });
+});
+
+app.delete("/api/seller/items/:id", (req, res) => {
+  const email = String(req.query?.email || req.body?.email || "").trim().toLowerCase();
+  const id = String(req.params?.id || "").trim();
+  if (!isValidEmail(email)) return res.status(400).json({ error: "Valid email is required." });
+  const catalog = readCatalog();
+  const next = catalog.filter((it) => !(String(it.id) === id && String(it.sellerEmail || "").toLowerCase() === email));
+  if (next.length === catalog.length) return res.status(404).json({ error: "Item not found in cabinet." });
+  writeCatalog(next);
+  return res.json({ ok: true, deletedId: id });
+});
+// === END SELLER EMAIL LOGIN & CABINET SYNC ===
 app.listen(PORT, HOST, () => {
   ensureDataFile();
   console.log(`${STORE_CONFIG.brandName} server running on http://${HOST}:${PORT}`);
