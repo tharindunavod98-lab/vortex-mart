@@ -128,6 +128,215 @@ function normalizeSizes(input) {
   return [];
 }
 
+
+const OWNER_WHATSAPP_NUMBER = "94768639815";
+
+const STRICT_AFFILIATE_ONLY = true;
+
+const CATEGORY_FALLBACK_IMAGES = {
+  tech: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=600&q=80",
+  apparel: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80",
+  perfume: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=600&q=80",
+  shoes: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80",
+  watch: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
+  home: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80",
+  essentials: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80"
+};
+
+function extractBestProductImage(html, category = "tech") {
+  const s = String(html || "");
+  const patterns = [
+    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+name=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
+    /"imagePath"\s*:\s*"(https?:\/\/[^"]+)"/i,
+    /"imgUrl"\s*:\s*"(https?:\/\/[^"]+)"/i,
+    /(https?:\/\/(?:ae-pic-a1\.aliexpress-media\.com|ae01\.alicdn\.com)\/kf\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp))/i
+  ];
+  for (const rx of patterns) {
+    const m = s.match(rx);
+    if (m && m[1]) {
+      const url = m[1].trim();
+      if (
+        /^https?:\/\//i.test(url) &&
+        !/logo|favicon|sprite|placeholder|banner|share|promo|aliexpress\.com\/static/i.test(url)
+      ) {
+        return url;
+      }
+    }
+  }
+  return CATEGORY_FALLBACK_IMAGES[category] || CATEGORY_FALLBACK_IMAGES.essentials;
+}
+
+
+function inspectMonetizationUrl(rawUrl, preferredListingType = "affiliate") {
+  let parsed;
+  try {
+    parsed = new URL(String(rawUrl || "").trim());
+  } catch {
+    return {
+      ok: false,
+      error: "Invalid URL format.",
+      monetizationMode: "blocked",
+      listingType: preferredListingType,
+      platform: "Unknown",
+      estimatedRatePct: 0,
+      warnings: ["Invalid URL syntax."]
+    };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const params = parsed.searchParams;
+
+  const hasTrackingParam = [
+    "aff_fcid", "aff_platform", "aff_trace_key", "aff_fsk", "aff_short_key",
+    "aff_request_id", "sk", "dp", "terminal_id", "af", "src", "sub_id",
+    "click_id", "affid", "affiliate_id", "al_applink_params"
+  ].some((k) => {
+    const v = params.get(k);
+    return v !== null && String(v).trim() !== "";
+  }) || /aff[_-]?[a-z0-9_]*=/i.test(parsed.search);
+
+  const isAliHost = /(^|\.)aliexpress\.[a-z.]+$/.test(host) || host === "s.click.aliexpress.com" || host === "a.aliexpress.com";
+  const isDarazHost = /(^|\.)daraz\.[a-z.]+$/.test(host) || host.endsWith("invol.co") || host.includes("lazada");
+
+  if (isAliHost) {
+    const isAliShortClick = host === "s.click.aliexpress.com";
+    if (!isAliShortClick && !hasTrackingParam) {
+      return {
+        ok: false,
+        error: "Blocked normal AliExpress product link. Generate a tracking link in AliExpress Portals Link Generator first so commissions track to you.",
+        monetizationMode: "blocked_untracked_aliexpress",
+        listingType: "affiliate",
+        platform: "AliExpress Affiliate",
+        estimatedRatePct: 0,
+        warnings: ["Normal AliExpress URL detected without affiliate tracking parameters."]
+      };
+    }
+    return {
+      ok: true,
+      monetizationMode: "affiliate_commission",
+      listingType: "affiliate",
+      platform: "AliExpress Affiliate",
+      estimatedRatePct: 7.0,
+      warnings: isAliShortClick ? [] : ["Verify in AliExpress Portals that this tracking link reflects your active Tracking ID."]
+    };
+  }
+
+  if (isDarazHost) {
+    const isPartnerRedirect = host.endsWith("invol.co") || host.includes("click.");
+    if (!isPartnerRedirect && !hasTrackingParam) {
+      return {
+        ok: false,
+        error: "Blocked untracked Daraz link. Use an approved Daraz affiliate tracking deep-link with affiliate/sub parameters.",
+        monetizationMode: "blocked_untracked_daraz",
+        listingType: "affiliate",
+        platform: "Daraz Affiliate",
+        estimatedRatePct: 0,
+        warnings: ["Normal Daraz URL detected without affiliate attribution parameters."]
+      };
+    }
+    return {
+      ok: true,
+      monetizationMode: "affiliate_commission",
+      listingType: "affiliate",
+      platform: "Daraz Affiliate",
+      estimatedRatePct: 5.0,
+      warnings: []
+    };
+  }
+
+  if (STRICT_AFFILIATE_ONLY || preferredListingType === "affiliate") {
+    if (!hasTrackingParam) {
+      return {
+        ok: false,
+        error: "Affiliate link lacks tracking parameters or supported affiliate network domain.",
+        monetizationMode: "blocked_unverified_affiliate",
+        listingType: "affiliate",
+        platform: host,
+        estimatedRatePct: 0,
+        warnings: ["Add a valid affiliate tracking link or switch item to Direct Shop order mode."]
+      };
+    }
+    return {
+      ok: true,
+      monetizationMode: "affiliate_commission",
+      listingType: "affiliate",
+      platform: host,
+      estimatedRatePct: 5.0,
+      warnings: []
+    };
+  }
+
+  const directUrl = host === "wa.me" || host.endsWith("whatsapp.com")
+    ? parsed.toString()
+    : `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent("VOREX MART Direct Order: " + parsed.toString())}`;
+
+  return {
+    ok: true,
+    monetizationMode: "direct_shop_margin",
+    listingType: "shop",
+    platform: "VOREX Mart Direct",
+    estimatedRatePct: 18.0,
+    directUrl,
+    warnings: ["Direct shop mode routed to WhatsApp order flow so non-affiliate links still generate direct margin."]
+  };
+}
+
+function runStoreAgent(input = {}, existing = null, monetization = null) {
+  const title = String(input.title || existing?.title || "").trim();
+  const url = String(input.affiliateUrl || input.url || existing?.affiliateUrl || "").trim();
+  const rawCategory = String(input.category || existing?.category || "").trim().toLowerCase();
+  const priceNum = Number(input.price ?? existing?.price ?? 0);
+  const imgUrl = String(input.image || existing?.image || "").trim();
+
+  const haystack = `${title} ${url} ${rawCategory}`.toLowerCase();
+  const rules = [
+    { id: "apparel", keys: ["shirt", "tee", "t-shirt", "hoodie", "apparel", "wear", "dress", "jeans", "jacket", "jersey", "top", "ඇඳුම්"] },
+    { id: "perfume", keys: ["perfume", "parfum", "fragrance", "cologne", "scent", "oud", "edt", "edp", "spray"] },
+    { id: "shoes", keys: ["shoe", "shoes", "sneaker", "sneakers", "boot", "boots", "sandal", "sandals", "slipper", "running", "footwear"] },
+    { id: "watch", keys: ["watch", "wristwatch", "smartwatch", "chronograph", "quartz", "strap", "band"] },
+    { id: "tech", keys: ["earbud", "earbuds", "tws", "headphone", "powerbank", "power bank", "charger", "cable", "usb", "led", "camera", "mic", "gadget", "wireless", "bluetooth", "mouse", "keyboard"] },
+    { id: "home", keys: ["desk", "dock", "workspace", "stand", "lamp", "organizer", "storage", "table", "chair", "monitor", "home", "room"] },
+    { id: "essentials", keys: ["essential", "daily", "travel", "pack", "kit", "bottle", "bag", "care", "tool", "utility"] }
+  ];
+
+  const validIds = new Set((typeof CATEGORIES !== "undefined" ? CATEGORIES : []).map((c) => c.id).filter((id) => id !== "all" && id !== "flash"));
+  let matchedCategory = validIds.has(rawCategory) ? rawCategory : "";
+  let bestScore = 0;
+
+  for (const rule of rules) {
+    if (!validIds.has(rule.id)) continue;
+    let score = 0;
+    for (const k of rule.keys) {
+      if (haystack.includes(k)) score += k.length > 4 ? 3 : 2;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      if (!input.category || rawCategory === "apparel" || !validIds.has(rawCategory)) {
+        matchedCategory = rule.id;
+      }
+    }
+  }
+
+  if (!matchedCategory) matchedCategory = "essentials";
+
+  const warnings = [...(monetization?.warnings || [])];
+  if (!title || title.length < 4) warnings.push("Title is very short; add product specs/name for better CTR.");
+  if (!Number.isFinite(priceNum) || priceNum <= 0) warnings.push("Price is missing or 0; set price to calculate estimated earnings.");
+  if (!imgUrl) warnings.push("No product image set; add an image URL or /uploads/ path.");
+
+  return {
+    agentName: "VOREX Developer & Category Agent",
+    assignedCategory: matchedCategory,
+    categoryConfidence: bestScore >= 3 ? "high" : bestScore > 0 ? "medium" : "fallback",
+    monetizationMode: monetization?.monetizationMode || "unknown",
+    platform: monetization?.platform || "Unknown",
+    estimatedRatePct: monetization?.estimatedRatePct ?? 0,
+    warnings
+  };
+}
+
 function sanitizeItem(body, existing = null) {
   const title = String(body.title || existing?.title || "").trim();
   const category = String(body.category || existing?.category || "apparel").trim();
@@ -281,7 +490,20 @@ app.post("/api/deals", requireAuthorized, (req, res) => {
   if (imgUrl && !isSafeHttpUrl(imgUrl, true)) {
     return res.status(400).json({ error: "Image URL must be a safe public http/https or /uploads/ path." });
   }
-  const item = sanitizeItem(req.body || {});
+  const preferredType = req.body?.listingType === "shop" ? "shop" : "affiliate";
+  const audit = destUrl ? inspectMonetizationUrl(destUrl, preferredType) : null;
+  if (audit && !audit.ok) {
+    return res.status(400).json({ ok: false, error: audit.error, agentReport: runStoreAgent(req.body || {}, null, audit) });
+  }
+  const agentReport = runStoreAgent(req.body || {}, null, audit);
+  const payload = {
+    ...(req.body || {}),
+    category: req.body?.category || agentReport.assignedCategory,
+    listingType: audit?.listingType || preferredType,
+    merchant: req.body?.merchant || audit?.platform || "VOREX Partner",
+    affiliateUrl: audit?.directUrl || destUrl
+  };
+  const item = sanitizeItem(payload);
   if (!item.title) {
     return res.status(400).json({ ok: false, error: "Item title is required." });
   }
@@ -297,6 +519,7 @@ app.post("/api/deals", requireAuthorized, (req, res) => {
   res.status(201).json({
     ok: true,
     role: req.user.role,
+    agentReport,
     deal: { ...item, goPath: `/go/${encodeURIComponent(item.id)}` }
   });
 });
@@ -433,7 +656,7 @@ function detectPlatformFromUrl(rawUrl) {
     const u = new URL(rawUrl);
     const h = u.hostname.toLowerCase();
     if (h.includes("daraz")) return { platform: "Daraz LK", currency: "LKR", listingType: "affiliate" };
-    if (h.includes("aliexpress")) return { platform: "AliExpress", currency: "USD", listingType: "affiliate" };
+    if (h.includes("aliexpress")) return { platform: "AliExpress", currency: "LKR", listingType: "affiliate" };
     return { platform: u.hostname.replace(/^www\./, ""), currency: "LKR", listingType: "affiliate" };
   } catch {
     return { platform: "Partner Store", currency: "LKR", listingType: "affiliate" };
@@ -474,15 +697,164 @@ app.post("/api/import-link", async (req, res) => {
 
   const meta = detectPlatformFromUrl(rawUrl);
   let title = guessTitleFromUrl(rawUrl);
+  if (/^[a-z0-9]{1,3}$/i.test(title) || /^_c[a-z0-9]+$/i.test(title)) {
+    title = "";
+  }
   let image = "";
   let price = "";
   let compareAt = "";
   let discount = "";
 
+  function extractMetaTag(html, prop) {
+    const m1 = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)["']`, "i"));
+    if (m1 && m1[1]) return m1[1];
+    const m2 = html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${prop}["']`, "i"));
+    return m2 && m2[1] ? m2[1] : "";
+  }
+
+  async function fetchHtml(targetUrl) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const r = await fetch(targetUrl, {
+        redirect: "follow",
+        signal: ctrl.signal,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9"
+        }
+      });
+      const finalUrl = r.url || targetUrl;
+      const html = r.ok ? await r.text() : "";
+      return { ok: r.ok, finalUrl, html };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  if (typeof fetch === "function") {
+    try {
+      let res1 = await fetchHtml(rawUrl);
+      let html = res1.html || "";
+      let resolvedUrl = res1.finalUrl || rawUrl;
+
+      const idMatch = (resolvedUrl + " " + html).match(/\/item\/(\d{10,20})\.html/i)
+        || (resolvedUrl + " " + html).match(/productId["':=\s]+(\d{10,20})/i);
+
+      if (idMatch && idMatch[1] && (!extractMetaTag(html, "og:title") || /aliexpress\.com\s*$/i.test(extractMetaTag(html, "og:title")))) {
+        try {
+          const cleanItemUrl = `https://www.aliexpress.com/item/${idMatch[1]}.html`;
+          const res2 = await fetchHtml(cleanItemUrl);
+          if (res2.html) html = res2.html;
+        } catch {}
+      }
+
+      if (html) {
+        const rawOgTitle = extractMetaTag(html, "og:title")
+          || (html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || "");
+        const cleanedTitle = rawOgTitle
+          .replace(/\s*[-|–].*(Daraz|AliExpress).*$/i, "")
+          .replace(/&amp;/g, "&")
+          .replace(/&#39;/g, "'")
+          .replace(/&quot;/g, '"')
+          .trim()
+          .slice(0, 120);
+
+        if (cleanedTitle && cleanedTitle.length > 3 && !/^(aliexpress|daraz|login|security|captcha|error)$/i.test(cleanedTitle)) {
+          title = cleanedTitle;
+        }
+
+        const candImg = extractMetaTag(html, "og:image").trim();
+        if (/^https?:\/\//i.test(candImg) && !/logo|icon|avatar|placeholder/i.test(candImg)) {
+          image = candImg.startsWith("//") ? "https:" + candImg : candImg;
+        }
+
+        const pricePatterns = [
+          /"formatedActivityPrice"\s*:\s*"[^"]*?([0-9][0-9,.]*)"/i,
+          /"formatedPrice"\s*:\s*"[^"]*?([0-9][0-9,.]*)"/i,
+          /"minActivityPrice"\s*:\s*"?([0-9][0-9,.]*)"?/i,
+          /"maxActivityPrice"\s*:\s*"?([0-9][0-9,.]*)"?/i,
+          /"skuPrice"\s*:\s*"?([0-9][0-9,.]*)"?/i,
+          /"salePrice"\s*:\s*"?([0-9][0-9,.]*)"?/i,
+          /(?:Rs\.?|LKR|US\s*\$|\$)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i
+        ];
+        for (const pat of pricePatterns) {
+          const pm = html.match(pat);
+          if (pm && pm[1]) {
+            const parsed = Number(pm[1].replace(/,/g, ""));
+            if (!Number.isNaN(parsed) && parsed > 0 && parsed < 10000000) {
+              price = parsed;
+              break;
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
+  const preferredType = req.body?.listingType === "shop" ? "shop" : "affiliate";
+    const audit = inspectMonetizationUrl(rawUrl, preferredType);
+    if (!audit.ok) {
+      return res.status(400).json({
+        ok: false,
+        error: audit.error,
+        agentReport: runStoreAgent({ title, affiliateUrl: rawUrl, price, image }, null, audit)
+      });
+    }
+    const agentReport = runStoreAgent({ title, affiliateUrl: rawUrl, price, image }, null, audit);
+    const category = agentReport.assignedCategory || guessCategoryFromText(title + " " + rawUrl);
+    res.json({
+      ok: true,
+      title,
+      merchant: audit.platform || meta.platform,
+      sourcePlatform: audit.platform || meta.platform,
+      listingType: audit.listingType || meta.listingType,
+      currency: meta.currency,
+      price,
+      compareAt,
+      discount,
+      category,
+      image,
+      affiliateUrl: audit.directUrl || rawUrl,
+      agentReport
+    });
+  });
+
+
+
+app.post("/api/agent/quick-affiliate", requireAuthorized, async (req, res) => {
+  const rawUrl = String(req.body?.affiliateUrl || req.body?.url || "").trim();
+  const customTitle = String(req.body?.title || "").trim();
+  const customImage = String(req.body?.image || "").trim();
+  const customPrice = req.body?.price !== undefined && req.body?.price !== "" ? Number(req.body.price) : null;
+  const customCurrency = req.body?.currency === "USD" || req.body?.currency === "LKR" ? req.body.currency : null;
+
+  if (!rawUrl || !isSafeHttpUrl(rawUrl, false)) {
+    return res.status(400).json({ ok: false, error: "Valid http/https affiliate URL is required." });
+  }
+  if (customImage && !isSafeHttpUrl(customImage, true)) {
+    return res.status(400).json({ ok: false, error: "Invalid image URL." });
+  }
+
+  const audit = inspectMonetizationUrl(rawUrl, "affiliate");
+  if (!audit.ok) {
+    return res.status(400).json({
+      ok: false,
+      error: audit.error,
+      agentReport: runStoreAgent({ title: customTitle, affiliateUrl: rawUrl }, null, audit)
+    });
+  }
+
+  const meta = detectPlatformFromUrl(rawUrl);
+  let title = customTitle || guessTitleFromUrl(rawUrl);
+  let fetchedHtml = "";
+  let price = customPrice || 0;
+
   if (typeof fetch === "function") {
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const timer = setTimeout(() => ctrl.abort(), 5500);
       const r = await fetch(rawUrl, {
         signal: ctrl.signal,
         headers: {
@@ -492,48 +864,59 @@ app.post("/api/import-link", async (req, res) => {
       });
       clearTimeout(timer);
       if (r.ok) {
-        const html = await r.text();
-        const ogTitle = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)
-          || html.match(/<meta[^>]+name=["']og:title["'][^>]+content=["']([^"']+)["']/i)
-          || html.match(/<title[^>]*>([^<]+)<\/title>/i);
-        const ogImg = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
-          || html.match(/<meta[^>]+name=["']og:image["'][^>]+content=["']([^"']+)["']/i);
-        const priceMatch = html.match(/(?:Rs\.?|LKR|\$)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
-
-        if (ogTitle && ogTitle[1]) {
-          title = ogTitle[1].replace(/\s*[-|–].*(Daraz|AliExpress).*$/i, "").replace(/&amp;/g, "&").trim().slice(0, 110);
+        fetchedHtml = await r.text();
+        if (!customTitle) {
+          const ogTitle = fetchedHtml.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)
+            || fetchedHtml.match(/<title[^>]*>([^<]+)<\/title>/i);
+          if (ogTitle && ogTitle[1]) {
+            const cleaned = ogTitle[1].replace(/\s*[-|–].*(Daraz|AliExpress).*$/i, "").replace(/&amp;/g, "&").trim();
+            if (cleaned && !/^AliExpress\s*-\s*Online Shopping/i.test(cleaned)) {
+              title = cleaned.slice(0, 110);
+            }
+          }
         }
-        if (ogImg && ogImg[1]) {
-          const cand = ogImg[1].trim();
-          if (/^https?:\/\//i.test(cand)) image = cand;
-        }
-        if (priceMatch && priceMatch[1]) {
-          const parsed = Number(priceMatch[1].replace(/,/g, ""));
-          if (!Number.isNaN(parsed) && parsed > 0) price = parsed;
+        if (!price) {
+          const pm = fetchedHtml.match(/(?:Rs\.?|LKR|\$)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+          if (pm && pm[1]) {
+            const parsedNum = Number(pm[1].replace(/,/g, ""));
+            if (!Number.isNaN(parsedNum) && parsedNum > 0) price = parsedNum;
+          }
         }
       }
-    } catch {
-      // Fallback gracefully to URL-derived metadata
-    }
+    } catch {}
   }
 
-  const category = guessCategoryFromText(title + " " + rawUrl);
-  res.json({
-    ok: true,
+  if (!title || title.trim().length <= 3 || /^aliexpress/i.test(title)) {
+    title = "AliExpress Partner Pick";
+  }
+
+  const preAgent = runStoreAgent({ title, affiliateUrl: rawUrl, price }, null, audit);
+  const category = req.body?.category || preAgent.assignedCategory;
+  const image = customImage || extractBestProductImage(fetchedHtml, category);
+  const agentReport = runStoreAgent({ title, affiliateUrl: rawUrl, price, image, category }, null, audit);
+
+  const item = sanitizeItem({
     title,
-    merchant: meta.platform,
-    sourcePlatform: meta.platform,
-    listingType: meta.listingType,
-    currency: meta.currency,
-    price,
-    compareAt,
-    discount,
     category,
+    listingType: "affiliate",
+    merchant: audit.platform || meta.platform,
+    price,
+    currency: customCurrency || meta.currency || "LKR",
+    flash: Boolean(req.body?.flash ?? true),
     image,
     affiliateUrl: rawUrl
   });
-});
 
+  const items = readItems();
+  items.unshift(item);
+  writeItems(items);
+
+  res.status(201).json({
+    ok: true,
+    agentReport,
+    deal: { ...item, goPath: `/go/${encodeURIComponent(item.id)}` }
+  });
+});
 
 app.get("/robots.txt", (req, res) => {
   const baseUrl = req.protocol + "://" + req.get("host");
@@ -612,6 +995,379 @@ app.use((req, res, next) => {
 });
 
 const HOST = process.env.HOST || "0.0.0.0";
+
+function pickSmartProductImage(rawImg, category = "tech") {
+  const img = String(rawImg || "").trim();
+  const bad = /logo|favicon|sprite|placeholder|banner|share|promo|HTB18eCBQXXXXXXfXXXX760XFXXXa|aliexpress\.com\/static/i;
+  if (/^https?:\/\//i.test(img) && !bad.test(img)) return img;
+  if (img.startsWith("/uploads/")) return img;
+  const map = {
+    tech: "https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?auto=format&fit=crop&w=600&q=80",
+    fashion: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80",
+    home: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=600&q=80",
+    essentials: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=600&q=80"
+  };
+  return map[String(category || "tech").toLowerCase()] || map.tech;
+}
+
+
+const COMMISSIONS_FILE = require("path").join(__dirname, "data", "commissions.json");
+
+function ensureCommissionsFile() {
+  const fs = require("fs");
+  const path = require("path");
+  fs.mkdirSync(path.dirname(COMMISSIONS_FILE), { recursive: true });
+  if (!fs.existsSync(COMMISSIONS_FILE)) {
+    fs.writeFileSync(COMMISSIONS_FILE, JSON.stringify({ entries: [] }, null, 2));
+  }
+}
+
+function readCommissions() {
+  ensureCommissionsFile();
+  try {
+    const raw = JSON.parse(require("fs").readFileSync(COMMISSIONS_FILE, "utf8"));
+    return Array.isArray(raw.entries) ? raw.entries : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function writeCommissions(entries) {
+  ensureCommissionsFile();
+  require("fs").writeFileSync(COMMISSIONS_FILE, JSON.stringify({ entries }, null, 2));
+}
+
+function calcItemCommission(deal = {}) {
+  const ratePct = Number(deal.commissionRatePct ?? deal.commissionRate ?? 7) || 7;
+  const price = Number(deal.price ?? 0) || 0;
+  const estCommission = Number(((price * ratePct) / 100).toFixed(2));
+  return { commissionRatePct: ratePct, estCommission };
+}
+
+app.get("/api/commissions", (req, res) => {
+  const entries = readCommissions();
+  const totals = entries.reduce((acc, item) => {
+    const amt = Number(item.commissionAmount || 0) || 0;
+    const status = String(item.status || "pending").toLowerCase();
+    acc.totalOrders += 1;
+    acc.totalEstimated += amt;
+    if (status === "confirmed") acc.confirmed += amt;
+    else if (status === "paid") acc.paid += amt;
+    else acc.pending += amt;
+    return acc;
+  }, { totalOrders: 0, totalEstimated: 0, pending: 0, confirmed: 0, paid: 0 });
+
+  res.json({ ok: true, totals, entries });
+});
+
+app.post("/api/commissions", (req, res) => {
+  const body = req.body || {};
+  const entries = readCommissions();
+  const ratePct = Number(body.commissionRatePct || 7) || 7;
+  const orderAmount = Number(body.orderAmount || body.price || 0) || 0;
+  const commissionAmount = body.commissionAmount != null
+    ? Number(body.commissionAmount) || 0
+    : Number(((orderAmount * ratePct) / 100).toFixed(2));
+
+  const record = {
+    id: "cm-" + Date.now().toString(36),
+    dealId: String(body.dealId || ""),
+    title: String(body.title || "AliExpress Affiliate Order").trim(),
+    currency: String(body.currency || "LKR").trim() || "LKR",
+    orderAmount,
+    ratePct,
+    commissionAmount,
+    status: String(body.status || "pending").toLowerCase(),
+    note: String(body.note || "").trim(),
+    createdAt: new Date().toISOString()
+  };
+
+  entries.unshift(record);
+  writeCommissions(entries);
+  res.status(201).json({ ok: true, entry: record });
+});
+
+app.patch("/api/commissions/:id", (req, res) => {
+  const entries = readCommissions();
+  const idx = entries.findIndex(e => e.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ ok: false, error: "Not found" });
+  if (req.body && req.body.status) {
+    entries[idx].status = String(req.body.status).toLowerCase();
+  }
+  if (req.body && req.body.commissionAmount != null) {
+    entries[idx].commissionAmount = Number(req.body.commissionAmount) || 0;
+  }
+  writeCommissions(entries);
+  res.json({ ok: true, entry: entries[idx] });
+});
+
+
+
+const CURATOR_RULES_FILE = path.join(
+  typeof DATA_DIR !== "undefined" ? DATA_DIR : path.join(__dirname, "data"),
+  "curator-rules.json"
+);
+const CURATOR_BACKUP_DIR = path.join(
+  typeof DATA_DIR !== "undefined" ? DATA_DIR : path.join(__dirname, "data"),
+  "backups"
+);
+
+function loadCuratorRules() {
+  try {
+    if (fs.existsSync(CURATOR_RULES_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(CURATOR_RULES_FILE, "utf8"));
+      return {
+        currency: "LKR",
+        defaultPrice: Number(parsed.defaultPrice) > 0 ? Number(parsed.defaultPrice) : 1950,
+        trainedRuns: Number(parsed.trainedRuns) || 0,
+        lastTrainedAt: parsed.lastTrainedAt || null,
+        categoryOverrides: parsed.categoryOverrides && typeof parsed.categoryOverrides === "object" ? parsed.categoryOverrides : {},
+        securityAlerts: Array.isArray(parsed.securityAlerts) ? parsed.securityAlerts.slice(-30) : []
+      };
+    }
+  } catch {}
+  return {
+    currency: "LKR",
+    defaultPrice: 1950,
+    trainedRuns: 0,
+    lastTrainedAt: null,
+    categoryOverrides: {},
+    securityAlerts: []
+  };
+}
+
+function saveCuratorRules(rules) {
+  try {
+    fs.mkdirSync(path.dirname(CURATOR_RULES_FILE), { recursive: true });
+    fs.writeFileSync(CURATOR_RULES_FILE, JSON.stringify(rules, null, 2), "utf8");
+  } catch {}
+}
+
+function createCatalogSnapshot(items) {
+  try {
+    fs.mkdirSync(CURATOR_BACKUP_DIR, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const snapFile = path.join(CURATOR_BACKUP_DIR, `catalog-${stamp}.json`);
+    fs.writeFileSync(snapFile, JSON.stringify(items, null, 2), "utf8");
+    const files = fs.readdirSync(CURATOR_BACKUP_DIR)
+      .filter((f) => f.startsWith("catalog-") && f.endsWith(".json"))
+      .sort();
+    while (files.length > 15) {
+      const old = files.shift();
+      if (old) fs.unlinkSync(path.join(CURATOR_BACKUP_DIR, old));
+    }
+  } catch {}
+}
+
+function restoreLatestCatalogSnapshot() {
+  try {
+    if (!fs.existsSync(CURATOR_BACKUP_DIR)) return null;
+    const files = fs.readdirSync(CURATOR_BACKUP_DIR)
+      .filter((f) => f.startsWith("catalog-") && f.endsWith(".json"))
+      .sort();
+    for (let i = files.length - 1; i >= 0; i--) {
+      const candidate = JSON.parse(fs.readFileSync(path.join(CURATOR_BACKUP_DIR, files[i]), "utf8"));
+      if (Array.isArray(candidate) && candidate.length > 0) {
+        return candidate;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+function cleanStoreTitle(rawTitle, fallbackUrl = "") {
+  let t = String(rawTitle || "")
+    .replace(/\s*[-|–].*(Daraz|AliExpress).*$/i, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!t || t.length <= 2 || /^[a-z0-9]{1,3}$/i.test(t) || /^_c[a-z0-9]+$/i.test(t)) {
+    const seg = decodeURIComponent(String(fallbackUrl || "").split("?")[0].split("/").filter(Boolean).pop() || "");
+    t = seg.replace(/[-_]+/g, " ").replace(/\.html?$/i, "").trim();
+  }
+  if (!t || t.length <= 2 || /^_c[a-z0-9]+$/i.test(t)) {
+    t = "Curated Affiliate Item";
+  }
+  return t.slice(0, 110);
+}
+
+
+const VM_CATALOG_PATH = (() => {
+  const candidates = [
+    typeof CATALOG_FILE !== "undefined" ? CATALOG_FILE : null,
+    path.join(__dirname, "data", "catalog.json"),
+    path.join(process.cwd(), "data", "catalog.json")
+  ].filter(Boolean);
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) return p;
+    } catch {}
+  }
+  return path.join(__dirname, "data", "catalog.json");
+})();
+
+function readCatalog() {
+  try {
+    if (!fs.existsSync(VM_CATALOG_PATH)) return [];
+    const raw = JSON.parse(fs.readFileSync(VM_CATALOG_PATH, "utf8"));
+    return Array.isArray(raw) ? raw : [];
+  } catch (err) {
+    throw err;
+  }
+}
+
+function writeCatalog(list) {
+  fs.mkdirSync(path.dirname(VM_CATALOG_PATH), { recursive: true });
+  fs.writeFileSync(VM_CATALOG_PATH, JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8");
+}
+
+function runSpecialStoreGuard(options = {}) {
+  let items = [];
+  let recoveredCorrupt = false;
+  try {
+    const raw = readCatalog();
+    if (Array.isArray(raw)) {
+      items = raw;
+    } else {
+      throw new Error("Catalog not array");
+    }
+  } catch {
+    const backup = restoreLatestCatalogSnapshot();
+    if (backup) {
+      items = backup;
+      recoveredCorrupt = true;
+    } else {
+      items = [];
+    }
+  }
+
+  const rules = loadCuratorRules();
+  const bodyDefaultRs = Number(options.defaultPrice);
+  if (!Number.isNaN(bodyDefaultRs) && bodyDefaultRs > 0) {
+    rules.defaultPrice = bodyDefaultRs;
+  }
+
+  if (items.length > 0) {
+    createCatalogSnapshot(items);
+  }
+
+  let fixedTitles = 0;
+  let fixedPrices = 0;
+  let fixedCategories = 0;
+  let removedDuplicates = 0;
+  const seenKeys = new Set();
+  const flaggedLinks = [];
+  const nextList = [];
+
+  for (const it of items) {
+    if (!it || typeof it !== "object") continue;
+    const next = { ...it };
+
+    const cleanT = cleanStoreTitle(next.title, next.affiliateUrl || next.shopUrl || "");
+    if (cleanT !== next.title) {
+      next.title = cleanT;
+      fixedTitles += 1;
+    }
+
+    const linkTarget = String(next.affiliateUrl || next.shopUrl || "").trim();
+    const dedupKey = (linkTarget || next.title.toLowerCase()).trim();
+    if (dedupKey && seenKeys.has(dedupKey)) {
+      removedDuplicates += 1;
+      continue;
+    }
+    if (dedupKey) seenKeys.add(dedupKey);
+
+    if (!isSafeHttpUrl(linkTarget, false)) {
+      flaggedLinks.push({ id: next.id || "unknown", title: next.title, url: linkTarget });
+    }
+
+    next.currency = "LKR";
+    const numPrice = Number(String(next.price ?? "").replace(/,/g, ""));
+    if (Number.isNaN(numPrice) || numPrice <= 0) {
+      next.price = rules.defaultPrice || 1950;
+      fixedPrices += 1;
+    } else {
+      next.price = numPrice;
+    }
+
+    const titleKey = next.title.toLowerCase().slice(0, 32);
+    const learnedCat = rules.categoryOverrides && rules.categoryOverrides[titleKey];
+    const autoCat = learnedCat || guessCategoryFromText(next.title + " " + linkTarget);
+    if (autoCat && autoCat !== next.category) {
+      next.category = autoCat;
+      fixedCategories += 1;
+    }
+
+    if (!next.badge) next.badge = "AFFILIATE";
+    if (!next.stockStatus) next.stockStatus = "Available now";
+    if (typeof next.clicks !== "number" || Number.isNaN(next.clicks)) next.clicks = 0;
+    nextList.push(next);
+  }
+
+  for (const it of nextList) {
+    if (it.title && it.category) {
+      rules.categoryOverrides[it.title.toLowerCase().slice(0, 32)] = it.category;
+    }
+  }
+
+  nextList.sort((a, b) => {
+    const aHasImg = a.image && /^https?:\/\//i.test(a.image) ? 1 : 0;
+    const bHasImg = b.image && /^https?:\/\//i.test(b.image) ? 1 : 0;
+    if (aHasImg !== bHasImg) return bHasImg - aHasImg;
+    return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+  });
+
+  if (recoveredCorrupt || flaggedLinks.length > 0 || removedDuplicates > 0) {
+    rules.securityAlerts.push({
+      at: new Date().toISOString(),
+      recoveredCorrupt,
+      flaggedLinksCount: flaggedLinks.length,
+      removedDuplicates
+    });
+    rules.securityAlerts = rules.securityAlerts.slice(-30);
+  }
+
+  rules.trainedRuns = (Number(rules.trainedRuns) || 0) + 1;
+  rules.lastTrainedAt = new Date().toISOString();
+  saveCuratorRules(rules);
+
+  if (nextList.length > 0 || items.length === 0) {
+    writeCatalog(nextList);
+  }
+
+  return {
+    ok: true,
+    totalItems: nextList.length,
+    fixedTitles,
+    fixedPrices,
+    fixedCategories,
+    removedDuplicates,
+    recoveredCorrupt,
+    flaggedLinksCount: flaggedLinks.length,
+    flaggedLinks,
+    trainedRuns: rules.trainedRuns
+  };
+}
+
+app.post("/api/curate-store", (req, res) => {
+  try {
+    const report = runSpecialStoreGuard(req.body || {});
+    return res.json(report);
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err?.message || "Curator guard error" });
+  }
+});
+
+// Background guard check every 5 minutes while server is running
+setInterval(() => {
+  try {
+    runSpecialStoreGuard();
+  } catch {}
+}, 5 * 60 * 1000);
+
 app.listen(PORT, HOST, () => {
   ensureDataFile();
   console.log(`${STORE_CONFIG.brandName} server running on http://${HOST}:${PORT}`);

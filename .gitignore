@@ -5,3 +5,5 @@ node_modules/
 watch-clean.jpg
 watch-data-url.txt
 *.speedbak
+data/backups/
+*.bak_rs_*

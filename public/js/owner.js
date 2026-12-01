@@ -330,10 +330,21 @@ if (els.autoFillLinkBtn) {
       if (res.ok && data.ok) {
         if (data.title && !els.titleInput.value.trim()) els.titleInput.value = data.title;
         if (data.merchant) els.merchantInput.value = data.merchant;
-        if (data.currency) els.currencyInput.value = data.currency;
-        if (data.price && !els.priceInput.value) els.priceInput.value = data.price;
+        els.currencyInput.value = "LKR";
+        if (data.price) {
+          els.priceInput.value = data.price;
+          els.priceInput.dispatchEvent(new Event("input", { bubbles: true }));
+          els.priceInput.dispatchEvent(new Event("change", { bubbles: true }));
+        }
         if (data.category) els.categoryInput.value = data.category;
-        if (data.image && !els.imageInput.value.trim()) els.imageInput.value = data.image;
+        if (data.image) {
+          els.imageInput.value = data.image;
+          els.imageInput.dispatchEvent(new Event("input", { bubbles: true }));
+          els.imageInput.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        if (data.title && (!els.titleInput.value.trim() || els.titleInput.value.trim().length <= 2)) {
+          els.titleInput.value = data.title;
+        }
         if (els.importStatus) {
           els.importStatus.style.color = "#047857";
           els.importStatus.textContent = "Auto-filled from " + (data.merchant || "link") + ". Review price & save!";
