@@ -578,6 +578,12 @@ a[role="button"]:active {
     return String(v || "").replace(/[^0-9]/g, "");
   }
 
+  function isAffiliateItem(item) {
+    if (!item) return false;
+    const kind = String(item.kind || item.type || item.sourceType || item.mode || "").toLowerCase();
+    return kind.includes("affiliate") || Boolean(String(item.affiliateUrl || "").trim());
+  }
+
   function buildWaLink(item) {
     const phone = digitsOnly(item.whatsapp || item.sellerWhatsapp || "");
     const seller = item.sellerName || item.source || "Seller";
@@ -624,15 +630,16 @@ a[role="button"]:active {
       meta.style.cssText = "font-size:11px;color:#94a3b8;line-height:1.35;";
       meta.textContent = `Delivery: ${matched.deliveryOption || "Flexible"} • Payment: ${matched.paymentOption || "Flexible"}`;
 
-      const waBtn = document.createElement("a");
-      waBtn.href = buildWaLink(matched);
-      waBtn.target = "_blank";
-      waBtn.rel = "noopener";
-      waBtn.textContent = "WhatsApp Inquiry";
-      waBtn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:10px;background:#10b981;color:#03150f;font-weight:700;font-size:12px;text-decoration:none;width:fit-content;";
-
       box.appendChild(meta);
-      box.appendChild(waBtn);
+      if (!isAffiliateItem(matched)) {
+        const waBtn = document.createElement("a");
+        waBtn.href = buildWaLink(matched);
+        waBtn.target = "_blank";
+        waBtn.rel = "noopener";
+        waBtn.textContent = "WhatsApp Inquiry";
+        waBtn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:10px;background:#10b981;color:#03150f;font-weight:700;font-size:12px;text-decoration:none;width:fit-content;";
+        box.appendChild(waBtn);
+      }
       card.appendChild(box);
     });
   }
@@ -961,7 +968,13 @@ a[role="button"]:active {
     if (note) msg += " | Buyer Note: " + note;
 
     const encoded = encodeURIComponent(msg);
-    waLinkEl.href = phone ? ("https://wa.me/" + phone + "?text=" + encoded) : ("https://wa.me/?text=" + encoded);
+    if (isAffiliateItem(activeItem)) {
+      waLinkEl.style.display = "none";
+      waLinkEl.removeAttribute("href");
+    } else {
+      waLinkEl.style.display = "";
+      waLinkEl.href = phone ? ("https://wa.me/" + phone + "?text=" + encoded) : ("https://wa.me/?text=" + encoded);
+    }
   }
 
   function openModal(item) {
