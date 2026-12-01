@@ -90,10 +90,14 @@ function readItems() {
 }
 
 function writeItems(items) {
-  ensureDataFile();
-  const tmpFile = `${DATA_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(items, null, 2) + "\n", "utf8");
-  fs.renameSync(tmpFile, DATA_FILE);
+  try {
+    ensureDataFile();
+    const tmpFile = `${DATA_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(items, null, 2) + "\n", "utf8");
+    fs.renameSync(tmpFile, DATA_FILE);
+  } catch (_) {
+    try { fs.writeFileSync("/tmp/vortex-catalog.json", JSON.stringify(items, null, 2) + "\n", "utf8"); } catch (__) {}
+  }
 }
 
 function isSafeHttpUrl(urlStr) {
@@ -1071,8 +1075,12 @@ function readCommissions() {
 }
 
 function writeCommissions(entries) {
-  ensureCommissionsFile();
-  require("fs").writeFileSync(COMMISSIONS_FILE, JSON.stringify({ entries }, null, 2));
+  try {
+    ensureCommissionsFile();
+    require("fs").writeFileSync(COMMISSIONS_FILE, JSON.stringify({ entries }, null, 2));
+  } catch (_) {
+    try { require("fs").writeFileSync("/tmp/vortex-commissions.json", JSON.stringify({ entries }, null, 2)); } catch (__) {}
+  }
 }
 
 function calcItemCommission(deal = {}) {
@@ -1258,8 +1266,12 @@ function readCatalog() {
 }
 
 function writeCatalog(list) {
-  fs.mkdirSync(path.dirname(VM_CATALOG_PATH), { recursive: true });
-  fs.writeFileSync(VM_CATALOG_PATH, JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8");
+  try {
+    fs.mkdirSync(path.dirname(VM_CATALOG_PATH), { recursive: true });
+    fs.writeFileSync(VM_CATALOG_PATH, JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8");
+  } catch (_) {
+    try { fs.writeFileSync("/tmp/vortex-vm-catalog.json", JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8"); } catch (__) {}
+  }
 }
 
 function runSpecialStoreGuard(options = {}) {
@@ -1421,8 +1433,12 @@ function readSellers() {
 }
 
 function writeSellers(list) {
-  fs.mkdirSync(path.dirname(SELLERS_FILE), { recursive: true });
-  fs.writeFileSync(SELLERS_FILE, JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8");
+  try {
+    fs.mkdirSync(path.dirname(SELLERS_FILE), { recursive: true });
+    fs.writeFileSync(SELLERS_FILE, JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8");
+  } catch (_) {
+    try { fs.writeFileSync("/tmp/vortex-sellers.json", JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8"); } catch (__) {}
+  }
 }
 
 function hashSecret(secret) {
