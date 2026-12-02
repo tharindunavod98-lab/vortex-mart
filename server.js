@@ -23,8 +23,92 @@ const STAFF_PINS = String(process.env.STAFF_PINS || "")
   .filter(Boolean);
 const TOKEN_SECRET = String(process.env.TOKEN_SECRET || "vortex_mart_secret");
 
-const DATA_FILE = path.join(__dirname, "data", "catalog.json");
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_FILE = IS_VERCEL
+  ? path.join("/tmp", "vortex-mart-catalog.json")
+  : path.join(__dirname, "data", "catalog.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
+
+const SUPABASE_URL = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+const SUPABASE_KEY = String(
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  ""
+).trim();
+const SUPABASE_ENABLED = Boolean(SUPABASE_URL && SUPABASE_KEY);
+const SUPABASE_TABLE = "vortex_store";
+const CATALOG_STORE_KEY = "catalog_items";
+
+let memoryItemsCache = null;
+let supabaseHydrating = false;
+
+function supabaseHeaders(prefer = "") {
+  const h = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
+    "Content-Type": "application/json"
+  };
+  if (prefer) h.Prefer = prefer;
+  return h;
+}
+
+async function fetchCatalogFromSupabase() {
+  if (!SUPABASE_ENABLED || typeof fetch !== "function") return null;
+  const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?store_key=eq.${encodeURIComponent(CATALOG_STORE_KEY)}&select=payload&limit=1`;
+  const res = await fetch(endpoint, { method: "GET", headers: supabaseHeaders() });
+  if (!res.ok) {
+    throw new Error(`Supabase GET failed (${res.status})`);
+  }
+  const rows = await res.json();
+  if (Array.isArray(rows) && rows.length > 0 && Array.isArray(rows[0].payload)) {
+    return rows[0].payload;
+  }
+  return null;
+}
+
+async function pushCatalogToSupabase(items) {
+  if (!SUPABASE_ENABLED || typeof fetch !== "function") return;
+  const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=store_key`;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: supabaseHeaders("resolution=merge-duplicates,return=minimal"),
+    body: JSON.stringify([{
+      store_key: CATALOG_STORE_KEY,
+      payload: items,
+      updated_at: new Date().toISOString()
+    }])
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase UPSERT failed (${res.status})`);
+  }
+}
+
+function hydrateCatalogFromSupabaseOnce() {
+  if (!SUPABASE_ENABLED || supabaseHydrating) return;
+  supabaseHydrating = true;
+  fetchCatalogFromSupabase()
+    .then((remoteItems) => {
+      if (Array.isArray(remoteItems)) {
+        memoryItemsCache = remoteItems;
+        try {
+          fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+          const tmpFile = `${DATA_FILE}.tmp`;
+          fs.writeFileSync(tmpFile, JSON.stringify(remoteItems, null, 2) + "\n", "utf8");
+          fs.renameSync(tmpFile, DATA_FILE);
+        } catch (_) {}
+      } else if (Array.isArray(memoryItemsCache) && memoryItemsCache.length > 0) {
+        return pushCatalogToSupabase(memoryItemsCache);
+      }
+    })
+    .catch((err) => {
+      console.error("Supabase catalog sync error:", err.message);
+    })
+    .finally(() => {
+      supabaseHydrating = false;
+    });
+}
 
 app.use(express.json({ limit: "10mb" }));
 
@@ -69,34 +153,52 @@ app.use((req, res, next) => {
 });
 app.use(express.static(PUBLIC_DIR));
 
-function ensureDataFile() {
-  fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-  if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFile(DATA_FILE, JSON.stringify(items, null, 2) + "\n", "utf8", () => {});
-  }
+function ensureDataFile(seedItems = INITIAL_ITEMS) {
+  try {
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    if (!fs.existsSync(DATA_FILE)) {
+      const safeSeed = Array.isArray(seedItems) ? seedItems : INITIAL_ITEMS;
+      fs.writeFileSync(DATA_FILE, JSON.stringify(safeSeed, null, 2) + "\n", "utf8");
+    }
+  } catch (_) {}
 }
 
 function readItems() {
-  ensureDataFile();
+  if (SUPABASE_ENABLED) {
+    hydrateCatalogFromSupabaseOnce();
+  }
+  if (Array.isArray(memoryItemsCache)) {
+    return memoryItemsCache;
+  }
+  ensureDataFile(INITIAL_ITEMS);
   try {
     const raw = fs.readFileSync(DATA_FILE, "utf8");
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed)) {
+      memoryItemsCache = parsed;
+      return parsed;
+    }
   } catch (err) {
-    console.error("Failed reading catalog.json, resetting to INITIAL_ITEMS:", err.message);
+    console.error("Failed reading catalog file, resetting to INITIAL_ITEMS:", err.message);
   }
-  writeItems(INITIAL_ITEMS);
-  return [...INITIAL_ITEMS];
+  memoryItemsCache = [...INITIAL_ITEMS];
+  writeItems(memoryItemsCache);
+  return memoryItemsCache;
 }
 
 function writeItems(items) {
+  const safeItems = Array.isArray(items) ? items : [];
+  memoryItemsCache = safeItems;
   try {
-    ensureDataFile();
+    ensureDataFile(safeItems);
     const tmpFile = `${DATA_FILE}.tmp`;
-    fs.writeFileSync(tmpFile, JSON.stringify(items, null, 2) + "\n", "utf8");
+    fs.writeFileSync(tmpFile, JSON.stringify(safeItems, null, 2) + "\n", "utf8");
     fs.renameSync(tmpFile, DATA_FILE);
-  } catch (_) {
-    try { fs.writeFileSync("/tmp/vortex-catalog.json", JSON.stringify(items, null, 2) + "\n", "utf8"); } catch (__) {}
+  } catch (_) {}
+  if (SUPABASE_ENABLED) {
+    pushCatalogToSupabase(safeItems).catch((err) => {
+      console.error("Failed saving catalog to Supabase:", err.message);
+    });
   }
 }
 
