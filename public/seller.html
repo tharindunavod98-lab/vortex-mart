@@ -314,6 +314,19 @@
     function getSession() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch { return null; }
     }
+    
+    // === VORTEX SELLER TOKEN CLIENT ===
+    function getSellerToken() {
+      const sess = currentSeller || getSession();
+      return String(sess?.token || "").trim();
+    }
+    function sellerHeaders(extra = {}) {
+      const headers = Object.assign({}, extra);
+      const tok = getSellerToken();
+      if (tok) headers["Authorization"] = "Bearer " + tok;
+      return headers;
+    }
+
     function setSession(val) {
       currentSeller = val;
       if (val) localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
@@ -391,7 +404,7 @@
 
     async function loadCabinet(forceFirstGuide) {
       if (!currentSeller || !currentSeller.email) { syncAuthUi(false); return; }
-      const res = await fetch("/api/seller/items?email=" + encodeURIComponent(currentSeller.email));
+      const res = await fetch("/api/seller/items?email=" + encodeURIComponent(currentSeller.email), { headers: sellerHeaders() });
       const data = await res.json();
       if (!res.ok) return;
       if (data.seller) setSession(Object.assign({}, currentSeller, data.seller));
@@ -467,7 +480,7 @@
       });
       const data = await res.json();
       if (!res.ok) { setErrBox("sc-auth-err", data.error || "Sign in failed."); return; }
-      setSession(data.seller);
+      setSession(Object.assign({}, data.seller, { token: data.token || currentSeller?.token || "" }));
       await loadCabinet(false);
     });
 
@@ -523,7 +536,7 @@
 
     window.deleteSellerItem = async function(id) {
       if (!currentSeller || !currentSeller.email) return;
-      const res = await fetch("/api/seller/items/" + encodeURIComponent(id) + "?email=" + encodeURIComponent(currentSeller.email), { method: "DELETE" });
+      const res = await fetch("/api/seller/items/" + encodeURIComponent(id) + "?email=" + encodeURIComponent(currentSeller.email), { method: "DELETE", headers: sellerHeaders() });
       if (res.ok) loadCabinet(false);
     };
 
@@ -545,7 +558,7 @@
       msg.textContent = "Saving...";
       const res = await fetch("/api/seller/profile", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: sellerHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           email: currentSeller.email,
           shopName: document.getElementById("prof-shop").value.trim(),
@@ -633,7 +646,7 @@
       const method = editId ? "PATCH" : "POST";
       const res = await fetch(endpoint, {
         method: method,
-        headers: { "Content-Type": "application/json" },
+        headers: sellerHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
       });
       const data = await res.json();

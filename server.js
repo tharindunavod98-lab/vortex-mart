@@ -1535,11 +1535,78 @@ function readSellers() {
 }
 
 function writeSellers(list) {
+  const safeList = Array.isArray(list) ? list : [];
   try {
     fs.mkdirSync(path.dirname(SELLERS_FILE), { recursive: true });
-    fs.writeFileSync(SELLERS_FILE, JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8");
+    fs.writeFileSync(SELLERS_FILE, JSON.stringify(safeList, null, 2), "utf8");
   } catch (_) {
-    try { fs.writeFileSync("/tmp/vortex-sellers.json", JSON.stringify(Array.isArray(list) ? list : [], null, 2), "utf8"); } catch (__) {}
+    try { fs.writeFileSync("/tmp/vortex-sellers.json", JSON.stringify(safeList, null, 2), "utf8"); } catch (__) {}
+  }
+  Promise.resolve().then(() => syncSellersToSupabase(safeList)).catch(() => {});
+}
+
+
+// === VORTEX SUPABASE SELLERS SYNC ===
+const SELLERS_STORE_KEY = "sellers_registry";
+
+async function syncSellersToSupabase(list) {
+  try {
+    const sbUrl = String(typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : (process.env.SUPABASE_URL || "")).trim().replace(/\/+$/, "");
+    const sbKey = String(typeof SUPABASE_KEY !== "undefined" ? SUPABASE_KEY : (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || "")).trim();
+    if (!sbUrl || !sbKey || typeof fetch !== "function") return false;
+
+    const payload = [{
+      store_key: SELLERS_STORE_KEY,
+      payload: Array.isArray(list) ? list : [],
+      updated_at: new Date().toISOString()
+    }];
+
+    const res = await fetch(sbUrl + "/rest/v1/vortex_store?on_conflict=store_key", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": sbKey,
+        "Authorization": "Bearer " + sbKey,
+        "Prefer": "resolution=merge-duplicates,return=minimal"
+      },
+      body: JSON.stringify(payload)
+    });
+    return res.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function hydrateSellersFromSupabase() {
+  try {
+    const sbUrl = String(typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : (process.env.SUPABASE_URL || "")).trim().replace(/\/+$/, "");
+    const sbKey = String(typeof SUPABASE_KEY !== "undefined" ? SUPABASE_KEY : (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || "")).trim();
+    if (!sbUrl || !sbKey || typeof fetch !== "function") return null;
+
+    const endpoint = sbUrl + "/rest/v1/vortex_store?key=eq." + encodeURIComponent(SELLERS_STORE_KEY) + "&select=value&limit=1";
+    const res = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        "apikey": sbKey,
+        "Authorization": "Bearer " + sbKey
+      }
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length || !Array.isArray(rows[0]?.payload)) return null;
+
+    const remoteList = rows[0].value;
+    const localList = readSellers();
+    if (remoteList.length > 0 && localList.length === 0) {
+      try {
+        fs.mkdirSync(path.dirname(SELLERS_FILE), { recursive: true });
+        fs.writeFileSync(SELLERS_FILE, JSON.stringify(remoteList, null, 2), "utf8");
+      } catch (_) {}
+      return remoteList;
+    }
+    return localList;
+  } catch (_) {
+    return null;
   }
 }
 
@@ -1556,6 +1623,65 @@ function verifySecret(secret, stored) {
   const expected = parts[1];
   const actual = crypto.scryptSync(String(secret), salt, 32).toString("hex");
   return crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(expected, "hex"));
+}
+
+
+// === VORTEX SELLER AUTH GUARD ===
+const SELLER_AUTH_SECRET = process.env.SELLER_AUTH_SECRET || crypto.createHash("sha256").update((SUPABASE_KEY || "vortex-local-secret") + ":seller-auth").digest("hex");
+
+function issueSellerToken(email) {
+  const norm = String(email || "").trim().toLowerCase();
+  const exp = Date.now() + 1000 * 60 * 60 * 24 * 7;
+  const payload = Buffer.from(JSON.stringify({ email: norm, exp })).toString("base64url");
+  const sig = crypto.createHmac("sha256", SELLER_AUTH_SECRET).update(payload).digest("base64url");
+  return payload + "." + sig;
+}
+
+function verifySellerRequest(req, res, expectedEmail) {
+  const authHeader = String(req.headers?.authorization || "");
+  const rawToken = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : String(req.headers?.["x-seller-token"] || req.body?.token || req.query?.token || "").trim();
+
+  if (!rawToken || !rawToken.includes(".")) {
+    res.status(401).json({ error: "Seller session token required. කරුණාකර නැවත Seller Login වන්න." });
+    return null;
+  }
+  const [payloadB64, sig] = rawToken.split(".");
+  if (!payloadB64 || !sig) {
+    res.status(401).json({ error: "Invalid seller token." });
+    return null;
+  }
+  const expectedSig = crypto.createHmac("sha256", SELLER_AUTH_SECRET).update(payloadB64).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    res.status(401).json({ error: "Invalid seller signature." });
+    return null;
+  }
+  let data;
+  try {
+    data = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+  } catch {
+    res.status(401).json({ error: "Malformed seller token." });
+    return null;
+  }
+  if (!data?.email || !data?.exp || Number(data.exp) < Date.now()) {
+    res.status(401).json({ error: "Seller session expired. කරුණාකර නැවත login වන්න." });
+    return null;
+  }
+  const tokenEmail = String(data.email).trim().toLowerCase();
+  if (expectedEmail && String(expectedEmail).trim().toLowerCase() !== tokenEmail) {
+    res.status(403).json({ error: "Access denied: වෙනත් seller කෙනෙක්ගේ data access කළ නොහැක." });
+    return null;
+  }
+  const sellers = readSellers();
+  const seller = sellers.find((s) => String(s.email || "").toLowerCase() === tokenEmail) || null;
+  if (!seller) {
+    res.status(401).json({ error: "Seller account not found." });
+    return null;
+  }
+  return { email: tokenEmail, seller };
 }
 
 function sanitizeSeller(s) {
@@ -1730,13 +1856,28 @@ function parseMultipartSingleFile(req) {
 }
 
 
+
+// === VORTEX PUBLIC CATALOG PRIVACY FILTER ===
+function sanitizeCatalogItemForPublic(item) {
+  if (!item || typeof item !== "object") return item;
+  const copy = Object.assign({}, item);
+  delete copy.sellerEmail;
+  delete copy.seller_email;
+  delete copy.passwordHash;
+  delete copy.password;
+  delete copy.token;
+  delete copy.authToken;
+  return copy;
+}
+
 app.get("/api/catalog", (req, res) => {
   try {
     const items = typeof readCatalog === "function"
       ? readCatalog()
       : JSON.parse(fs.readFileSync(path.join(__dirname, "data", "catalog.json"), "utf8"));
     const list = Array.isArray(items) ? items : [];
-    res.json({ ok: true, count: list.length, items: list });
+    const safeItems = list.map(sanitizeCatalogItemForPublic);
+    res.json({ ok: true, count: safeItems.length, items: safeItems });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message || "Failed to load catalog." });
   }
@@ -1799,7 +1940,7 @@ app.post("/api/seller/register", (req, res) => {
   };
   sellers.push(seller);
   writeSellers(sellers);
-  return res.status(201).json({ ok: true, isFirstTime: true, seller: sanitizeSeller(seller) });
+  return res.status(201).json({ ok: true, isFirstTime: true, token: issueSellerToken(seller.email), seller: sanitizeSeller(seller) });
 });
 
 app.post("/api/seller/login", (req, res) => {
@@ -1823,7 +1964,7 @@ app.post("/api/seller/login", (req, res) => {
     return res.status(401).json({ error: "Email හෝ Password / PIN වැරදියි. නැවත පරීක්ෂා කරන්න." });
   }
 
-  return res.json({ ok: true, isFirstTime: false, seller: sanitizeSeller(seller) });
+  return res.json({ ok: true, isFirstTime: false, token: issueSellerToken(seller.email), seller: sanitizeSeller(seller) });
 });
 
 app.post("/api/seller/profile", (req, res) => {
@@ -1863,19 +2004,22 @@ app.post("/api/seller/profile", (req, res) => {
 });
 
 app.get("/api/seller/items", (req, res) => {
-  const email = String(req.query?.email || "").trim().toLowerCase();
-  if (!isValidEmail(email)) return res.status(400).json({ error: "Valid email is required." });
-  const sellers = readSellers();
-  const seller = sellers.find((s) => String(s.email || "").toLowerCase() === email) || null;
+  const reqEmail = String(req.query?.email || "").trim().toLowerCase();
+  const auth = verifySellerRequest(req, res, reqEmail || null);
+  if (!auth) return;
+  const email = auth.email;
+  const seller = auth.seller;
   const catalog = readCatalog();
   const items = catalog.filter((it) => String(it.sellerEmail || "").toLowerCase() === email);
   return res.json({ ok: true, email, seller: sanitizeSeller(seller), items });
 });
 
 app.post("/api/seller/items", (req, res) => {
-  const email = String(req.body?.email || "").trim().toLowerCase();
-  const sellers = readSellers();
-  const seller = sellers.find((s) => String(s.email || "").toLowerCase() === email) || null;
+  const reqEmail = String(req.body?.email || "").trim().toLowerCase();
+  const auth = verifySellerRequest(req, res, reqEmail || null);
+  if (!auth) return;
+  const email = auth.email;
+  const seller = auth.seller;
 
   const agentResult = runShopAgentOnItem(req.body, seller, null);
   if (!agentResult.ok) return res.status(400).json({ error: agentResult.error });
@@ -1895,9 +2039,11 @@ app.post("/api/seller/items", (req, res) => {
 });
 
 app.patch("/api/seller/items/:id", (req, res) => {
-  const email = String(req.body?.email || req.query?.email || "").trim().toLowerCase();
+  const reqEmail = String(req.body?.email || req.query?.email || "").trim().toLowerCase();
+  const auth = verifySellerRequest(req, res, reqEmail || null);
+  if (!auth) return;
+  const email = auth.email;
   const id = String(req.params?.id || "").trim();
-  if (!isValidEmail(email)) return res.status(400).json({ error: "Valid email is required." });
 
   const catalog = readCatalog();
   const idx = catalog.findIndex((it) => String(it.id) === id && String(it.sellerEmail || "").toLowerCase() === email);
@@ -1920,9 +2066,11 @@ app.patch("/api/seller/items/:id", (req, res) => {
 });
 
 app.delete("/api/seller/items/:id", (req, res) => {
-  const email = String(req.query?.email || req.body?.email || "").trim().toLowerCase();
+  const reqEmail = String(req.query?.email || req.body?.email || "").trim().toLowerCase();
+  const auth = verifySellerRequest(req, res, reqEmail || null);
+  if (!auth) return;
+  const email = auth.email;
   const id = String(req.params?.id || "").trim();
-  if (!isValidEmail(email)) return res.status(400).json({ error: "Valid email is required." });
   const catalog = readCatalog();
   const next = catalog.filter((it) => !(String(it.id) === id && String(it.sellerEmail || "").toLowerCase() === email));
   if (next.length === catalog.length) return res.status(404).json({ error: "Item not found in cabinet." });
@@ -1932,5 +2080,6 @@ app.delete("/api/seller/items/:id", (req, res) => {
 // === END SELLER EMAIL LOGIN & CABINET SYNC ===
 app.listen(PORT, HOST, () => {
   ensureDataFile();
+  hydrateSellersFromSupabase().catch(() => {});
   console.log(`${STORE_CONFIG.brandName} server running on http://${HOST}:${PORT}`);
 });
