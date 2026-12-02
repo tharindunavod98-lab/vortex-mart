@@ -1,0 +1,26 @@
+{
+  "totalHits": 569,
+  "uniqueCount": 5,
+  "uniqueHashes": [
+    "99b43d6f92a66c05",
+    "12907d4271e3be4f",
+    "2008a53b49c7cc2f",
+    "edf53fc0d1921724",
+    "5edb1f2ad8e80c06"
+  ],
+  "pages": {
+    "/api/catalog": 523,
+    "/owner-stats": 7,
+    "/seller": 9,
+    "/dev-room": 17,
+    "/api/owner/items/vm-mx4obteq-d5vr/affiliate": 1,
+    "/": 3,
+    "/api/deals": 3,
+    "/api/seller/login": 2,
+    "/api/seller/items": 4
+  },
+  "byDay": {
+    "2026-12-02": 569
+  },
+  "lastVisitAt": "2026-12-02T05:13:49.418Z"
+}

@@ -5,3 +5,11 @@ node_modules/
 data/sellers.json
 public/uploads/*
 !public/uploads/.gitkeep
+*.bak-*
+apply-dev-room.js
+upgrade-clean-room.js
+simple-dev-room.js
+button-link-room.js
+hide-links-room.js
+button-items-room.js
+real-traffic-only.js
