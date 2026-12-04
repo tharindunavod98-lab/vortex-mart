@@ -1,0 +1,55 @@
+[
+  {
+    "id": "seller_1796143622934",
+    "email": "demo@seller.lk",
+    "shopName": "Demo Shop",
+    "whatsapp": "94771234567",
+    "defaultDelivery": "Islandwide Delivery & Pickup",
+    "defaultPayment": "Cash on Delivery / Bank Transfer",
+    "status": "active",
+    "createdAt": "2026-12-01T16:47:02.934Z"
+  },
+  {
+    "id": "seller_1796144274297",
+    "email": "tnavod0@gmail.com",
+    "shopName": "Sample",
+    "whatsapp": "0768639815",
+    "defaultDelivery": "Islandwide Delivery & Pickup",
+    "defaultPayment": "Cash on Delivery / Bank Transfer",
+    "status": "active",
+    "createdAt": "2026-12-01T16:57:54.297Z"
+  },
+  {
+    "id": "seller_1796185455994",
+    "email": "chamilkasun85@gmail.com",
+    "passwordHash": "b1a6993ee89f767aa96e002b:53be77a890ca0c25b2b3782b4b85945d5e87a90f33f6f63b7075582ae9e7d7a5",
+    "shopName": "අනුහස්",
+    "whatsapp": "0758404686",
+    "defaultDelivery": "Islandwide Delivery & Pickup",
+    "defaultPayment": "Cash on Delivery / Bank Transfer",
+    "status": "active",
+    "createdAt": "2026-12-02T04:24:16.114Z"
+  },
+  {
+    "id": "seller_1796188610764",
+    "email": "tnavod8@gmail.com",
+    "passwordHash": "5e5a9932d6887e82f7426b5e:97e61f46157c7de4d47be5b56542321ad9b9daf06955828bf5f02c0e0887bd58",
+    "shopName": "Vortex",
+    "whatsapp": "",
+    "defaultDelivery": "Islandwide Delivery & Pickup",
+    "defaultPayment": "Cash on Delivery / Bank Transfer",
+    "status": "active",
+    "createdAt": "2026-12-02T05:16:50.987Z"
+  },
+  {
+    "id": "seller_1796194626092",
+    "email": "chamodlakshan622@gmail.com",
+    "passwordHash": "0250990b450aec2cd104429a:6b4a3b6e2b97c39b3437024da753fe65f9ced030e75e7bc231f5434f95aa499c",
+    "shopName": "Chamod",
+    "whatsapp": "0728886863",
+    "defaultDelivery": "Islandwide Delivery & Pickup",
+    "defaultPayment": "Cash on Delivery / Bank Transfer",
+    "status": "active",
+    "createdAt": "2026-12-02T06:57:06.201Z"
+  }
+]

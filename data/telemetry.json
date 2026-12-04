@@ -1,6 +1,6 @@
 {
-  "pageViews": 90,
-  "outboundClicks": 16,
+  "pageViews": 140,
+  "outboundClicks": 17,
   "daily": {
     "2026-11-29": {
       "views": 10,
@@ -15,8 +15,12 @@
       "clicks": 6
     },
     "2026-12-02": {
-      "views": 13,
-      "clicks": 1
+      "views": 61,
+      "clicks": 2
+    },
+    "2026-12-04": {
+      "views": 2,
+      "clicks": 0
     }
   },
   "itemClicks": {
@@ -29,6 +33,7 @@
     "vm-mx4nb97v-pqt6": 2,
     "vm-mx4n7866-w5j2": 2,
     "vm-mx4obteq-d5vr": 2,
-    "vm-mx4mj1uk-3og3": 1
+    "vm-mx4mj1uk-3og3": 1,
+    "vm-mx4mf8nl-c4kl": 1
   }
 }

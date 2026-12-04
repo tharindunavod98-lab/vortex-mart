@@ -106,6 +106,23 @@
       background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.35);
     }
   </style>
+
+<style id="vm-seller-tabs-fix">
+  #tab-signin, #tab-signup {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: 50% !important;
+    box-sizing: border-box !important;
+  }
+  #vm-seller-auth-box {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    clear: both !important;
+    margin-top: 12px !important;
+    margin-bottom: 14px !important;
+  }
+</style>
+
 </head>
 <body>
   <div class="sc-wrap">
@@ -126,162 +143,166 @@
       <div class="sc-tabs">
         <button type="button" id="tab-signin" class="sc-tab active">Seller Sign In</button>
         <button type="button" id="tab-signup" class="sc-tab">Create Seller Account</button>
-      </div>
+
+</div>
+<div id="vm-seller-auth-box" style="margin:12px 0;padding:14px;border-radius:14px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.28);color:#f8fafc;">
+  <div id="vm-seller-auth-status" style="font-size:12px;color:#94a3b8;margin-bottom:10px;">Select Seller Sign In or Create Seller Account to enter your cabinet.</div>
+
+  <form id="vm-signin-form" style="display:flex;flex-direction:column;gap:8px;">
+    <input id="login-email" type="email" required placeholder="Seller Email (e.g. seller@example.com)" style="padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;" />
+    <input id="login-password" type="password" required placeholder="Password / PIN" style="padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;" />
+    <button type="submit" style="padding:11px 14px;border-radius:10px;border:0;background:#10b981;color:#04130d;font-weight:700;font-size:14px;cursor:pointer;">Sign In to Seller Center</button>
+  </form>
+
+  <form id="vm-signup-form" style="display:none;flex-direction:column;gap:8px;">
+    <input id="reg-email" type="email" required placeholder="Seller Email (e.g. seller@example.com)" style="padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;" />
+    <input id="reg-shop" type="text" required placeholder="Shop Name (e.g. Navod Collection)" style="padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;" />
+    <input id="reg-wa" type="text" placeholder="WhatsApp (e.g. 94771234567)" style="padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;" />
+    <input id="reg-password" type="password" minlength="4" required placeholder="Create Password / PIN (min 4 chars)" style="padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;" />
+    <button type="submit" style="padding:11px 14px;border-radius:10px;border:0;background:#38bdf8;color:#04131c;font-weight:700;font-size:14px;cursor:pointer;">Register &amp; Open Cabinet</button>
+  </form>
+
+  <div id="vm-seller-auth-msg" style="margin-top:8px;font-size:12.5px;min-height:18px;color:#fbbf24;"></div>
+</div>
+
+<script>
+(function () {
+  const box = document.getElementById("vm-seller-auth-box");
+  const signinForm = document.getElementById("vm-signin-form");
+  const signupForm = document.getElementById("vm-signup-form");
+  const tabSignin = document.getElementById("tab-signin");
+  const tabSignup = document.getElementById("tab-signup");
+  const logoutBtn = document.getElementById("sc-logout");
+  const statusEl = document.getElementById("vm-seller-auth-status");
+  const msgEl = document.getElementById("vm-seller-auth-msg");
+
+  if (!box || !signinForm || !signupForm) return;
+
+  function showMode(mode) {
+    box.style.display = "block";
+    if (mode === "signup") {
+      signinForm.style.display = "none";
+      signupForm.style.display = "flex";
+      if (tabSignup) tabSignup.classList.add("active");
+      if (tabSignin) tabSignin.classList.remove("active");
+      if (statusEl) statusEl.textContent = "Create a new Seller Account to sync products to Vortex Mart.";
+    } else {
+      signupForm.style.display = "none";
+      signinForm.style.display = "flex";
+      if (tabSignin) tabSignin.classList.add("active");
+      if (tabSignup) tabSignup.classList.remove("active");
+      if (statusEl) statusEl.textContent = "Sign in with your Seller Email & Password / PIN.";
+    }
+    if (msgEl) msgEl.textContent = "";
+  }
+
+  function applyLoggedInUI(data) {
+    const token = data.token || data.sellerToken || "";
+    const seller = data.seller || data.user || {};
+    if (token) {
+      localStorage.setItem("vm_seller_token", token);
+      localStorage.setItem("sellerToken", token);
+    }
+    if (seller && (seller.email || seller.shopName)) {
+      localStorage.setItem("vm_seller_profile", JSON.stringify(seller));
+    }
+    if (msgEl) {
+      msgEl.style.color = "#34d399";
+      msgEl.textContent = "Signed in as " + (seller.shopName || seller.email || "Seller") + "!";
+    }
+    if (logoutBtn) logoutBtn.style.display = "";
+    if (typeof window.loadCabinet === "function") {
+      try { window.loadCabinet(); } catch (_) {}
+    }
+  }
+
+  if (tabSignin) {
+    tabSignin.addEventListener("click", function (e) {
+      e.preventDefault();
+      showMode("signin");
+      const el = document.getElementById("login-email");
+      if (el) el.focus();
+    });
+  }
+
+  if (tabSignup) {
+    tabSignup.addEventListener("click", function (e) {
+      e.preventDefault();
+      showMode("signup");
+      const el = document.getElementById("reg-email");
+      if (el) el.focus();
+    });
+  }
+
+  signinForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const email = (document.getElementById("login-email")?.value || "").trim();
+    const password = document.getElementById("login-password")?.value || "";
+    if (msgEl) { msgEl.style.color = "#94a3b8"; msgEl.textContent = "Signing in..."; }
+    try {
+      const res = await fetch("/api/seller/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Vortex-Silent": "1" },
+        body: JSON.stringify({ email: email, password: password, pin: password })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = data.error || "Invalid email or password."; }
+        return;
+      }
+      applyLoggedInUI(data);
+    } catch (err) {
+      if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = "Network error while signing in."; }
+    }
+  });
+
+  signupForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const email = (document.getElementById("reg-email")?.value || "").trim();
+    const shopName = (document.getElementById("reg-shop")?.value || "").trim();
+    const whatsapp = (document.getElementById("reg-wa")?.value || "").trim();
+    const password = document.getElementById("reg-password")?.value || "";
+    if (msgEl) { msgEl.style.color = "#94a3b8"; msgEl.textContent = "Creating account..."; }
+    try {
+      const res = await fetch("/api/seller/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Vortex-Silent": "1" },
+        body: JSON.stringify({ email: email, shopName: shopName, shop_name: shopName, whatsapp: whatsapp, password: password, pin: password })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = data.error || "Could not create account."; }
+        return;
+      }
+      applyLoggedInUI(data);
+    } catch (err) {
+      if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = "Network error while registering."; }
+    }
+  });
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", function () {
+      localStorage.removeItem("vm_seller_token");
+      localStorage.removeItem("sellerToken");
+      localStorage.removeItem("vm_seller_profile");
+      showMode("signin");
+    });
+  }
+
+  showMode("signin");
+})();
+</script>
+
+      
 
       <form id="sc-signin-form">
         <div class="sc-field">
-          <label class="sc-lbl">Seller Email</label>
-          <input id="login-email" type="email" class="sc-input" placeholder="seller@example.com" required />
-        </div>
-        <div class="sc-field">
-          <label class="sc-lbl">Password / PIN</label>
-          <input id="login-password" type="password" class="sc-input" placeholder="Enter your password / PIN" required />
-        </div>
-        <button type="submit" class="sc-btn emerald" style="width:100%;">Sign In to Seller Center</button>
-      </form>
-
-      <form id="sc-signup-form" style="display:none;">
-        <div class="sc-field">
-          <label class="sc-lbl">Seller Email *</label>
-          <input id="reg-email" type="email" class="sc-input" placeholder="seller@example.com" required />
-        </div>
-        <div class="sc-field">
-          <label class="sc-lbl">Shop / Store Name *</label>
-          <input id="reg-shop" type="text" class="sc-input" placeholder="e.g. Navod Collection" required />
-        </div>
-        <div class="sc-field">
-          <label class="sc-lbl">WhatsApp Number (for buyer inquiries)</label>
-          <input id="reg-wa" type="text" class="sc-input" placeholder="94771234567" />
-        </div>
-        <div class="sc-field">
-          <label class="sc-lbl">Create Password / PIN (min 4 chars) *</label>
-          <input id="reg-password" type="password" class="sc-input" minlength="4" placeholder="Create password / PIN" required />
-        </div>
-        <button type="submit" class="sc-btn" style="width:100%;">Register &amp; Open Cabinet</button>
-      </form>
-
-      <div id="sc-auth-err" class="sc-alert-err"></div>
-    </div>
-
-    <div id="sc-cabinet" style="display:none;">
-      <!-- 1st Login Guide shown on first login / registration; dismissible to normal cabinet flow -->
-      <div id="sc-first-guide" class="sc-first-guide" style="display:none;">
-        <div class="sc-first-title">සාදරයෙන් පිළිගනිමු — ඔයාගේ 1st Seller Guide</div>
-        <div class="sc-muted" style="color:#e2e8f0;">
-          ඔයාගේ cabinet එකට item එකක් දාපු ගමන් අපේ store agent හරහා title, price, delivery/payment, සහ seller details නිවැරදිව සකස් වෙලා main store එකට sync වෙනවා.
-        </div>
-        <div class="sc-first-grid">
-          <div class="sc-first-step">
-            <strong>1. Cabinet එකට Item දාන්න</strong>
-            <span>Photo upload කරලා Item Title, Price (Rs.), Delivery &amp; Payment options ඇතුළත් කරන්න.</span>
-          </div>
-          <div class="sc-first-step">
-            <strong>2. Agent හරහා Main Store Sync</strong>
-            <span>Publish කළාම cabinet එකෙත් පේනවා, main store එකේ buyers ලාටත් පිළිවෙළට පේනවා.</span>
-          </div>
-          <div class="sc-first-step">
-            <strong>3. වැරැද්දක් වුණොත් Alert බලන්න</strong>
-            <span>Price, photo link හරි field එකක් වැරදුණොත් කෙළින්ම හේතුව පෙන්වනවා — ඒක හරිගස්සලා ආපහු save කරන්න.</span>
-          </div>
-        </div>
-        <button type="button" id="sc-dismiss-guide" class="sc-btn emerald">Got It — Start Adding Items</button>
-      </div>
-
-      <div class="sc-card" style="padding:14px 18px;">
-        <div class="sc-row" style="justify-content:space-between;">
-          <div class="sc-row">
-            <span class="sc-badge-sync">Verified Seller Session</span>
-            <span id="sc-active-info" style="font-size:13px; font-weight:700;"></span>
-          </div>
-          <button type="button" id="sc-toggle-profile" class="sc-btn secondary">Shop &amp; Delivery Settings</button>
-        </div>
-
-        <div id="sc-profile-panel" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.18);">
-          <form id="sc-profile-form">
-            <div class="sc-grid-2">
-              <div>
-                <label class="sc-lbl">Shop / Seller Name</label>
-                <input id="prof-shop" type="text" class="sc-input" required />
-              </div>
-              <div>
-                <label class="sc-lbl">WhatsApp Number</label>
-                <input id="prof-wa" type="text" class="sc-input" placeholder="94771234567" />
-              </div>
-              <div>
-                <label class="sc-lbl">Default Delivery Option</label>
-                <input id="prof-delivery" type="text" class="sc-input" />
-              </div>
-              <div>
-                <label class="sc-lbl">Default Payment Option</label>
-                <input id="prof-payment" type="text" class="sc-input" />
-              </div>
-            </div>
-            <div class="sc-row" style="margin-top:10px;">
-              <button type="submit" class="sc-btn emerald">Save Seller Details</button>
-              <span id="sc-prof-msg" class="sc-muted"></span>
-            </div>
-            <div id="sc-prof-err" class="sc-alert-err"></div>
-          </form>
-        </div>
-      </div>
-
-      <div class="sc-main-grid">
-        <div class="sc-card">
-          <div class="sc-row" style="justify-content:space-between; margin-bottom:10px;">
-            <h2 id="sc-form-title" style="margin:0; font-size:16px;">Add Item to Cabinet &amp; Store</h2>
-            <button type="button" id="sc-cancel-edit" class="sc-btn secondary" style="display:none; padding:6px 10px;">Cancel</button>
-          </div>
-          <form id="sc-add-form" novalidate>
-            <input type="hidden" id="edit-item-id" value="" />
-            <div class="sc-grid-2">
-              <div>
-                <label class="sc-lbl">Item Title *</label>
-                <input id="item-title" type="text" class="sc-input" placeholder="Product title" />
-              </div>
-              <div>
-                <label class="sc-lbl">Price (Rs.) *</label>
-                <input id="item-price" type="number" min="0" step="1" class="sc-input" placeholder="1500" />
-              </div>
-              <div>
-                <label class="sc-lbl">Category</label>
-                <input id="item-category" type="text" class="sc-input" value="General" />
-              </div>
-              <div>
-                <label class="sc-lbl">WhatsApp Number</label>
-                <input id="item-wa" type="text" class="sc-input" placeholder="94771234567" />
-              </div>
-              <div>
-                <label class="sc-lbl">Delivery Option</label>
-                <input id="item-delivery" type="text" class="sc-input" value="Islandwide Delivery &amp; Pickup" />
-              </div>
-              <div>
-                <label class="sc-lbl">Payment Option</label>
-                <input id="item-payment" type="text" class="sc-input" value="Cash on Delivery / Bank Transfer" />
-              </div>
-              <div>
-                <label class="sc-lbl">Upload Photo</label>
-                <input id="item-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="sc-input" />
-              </div>
-              <div>
-                <label class="sc-lbl">Image URL</label>
-                <input id="item-image-url" type="text" class="sc-input" placeholder="/uploads/... or https://..." />
-              </div>
-              <div>
-                <label class="sc-lbl">Optional Link</label>
-                <input id="item-dest" type="text" class="sc-input" placeholder="Optional https://" />
-              </div>
-              <div>
-                <label class="sc-lbl">Store Status</label>
-                <select id="item-status" class="sc-select">
-                  <option value="active" selected>Active (Main Store)</option>
-                  <option value="draft">Draft (Cabinet Only)</option>
-                </select>
+          
               </div>
             </div>
             <img id="sc-img-preview" class="sc-preview" alt="Preview" />
             <div style="margin-top:10px;">
-              <label class="sc-lbl">Notes / Delivery &amp; Payment Terms</label>
-              <textarea id="item-desc" class="sc-textarea" placeholder="Extra details..."></textarea>
+              
             </div>
             <div class="sc-row" style="margin-top:12px;">
               <button type="submit" id="sc-submit-btn" class="sc-btn emerald" style="flex:1;">Publish &amp; Sync to Store</button>
@@ -518,7 +539,7 @@
       updatePreview(item.image || "");
       document.getElementById("item-dest").value = item.destinationUrl || "";
       document.getElementById("item-status").value = item.status || "active";
-      document.getElementById("item-desc").value = item.description || "";
+      var _d = document.getElementById("item-desc"); if (_d) _d.value = item.description || "";
       document.getElementById("sc-form-title").textContent = "Edit Item (Syncs to Main Store)";
       document.getElementById("sc-submit-btn").textContent = "Update & Sync Store";
       document.getElementById("sc-cancel-edit").style.display = "inline-flex";
@@ -638,7 +659,7 @@
         image: document.getElementById("item-image-url").value.trim(),
         destinationUrl: document.getElementById("item-dest").value.trim(),
         status: document.getElementById("item-status").value || "active",
-        description: document.getElementById("item-desc").value.trim()
+        description: ((document.getElementById("item-desc") && document.getElementById("item-desc").value) || "").trim()
       };
 
       msg.textContent = editId ? "Updating..." : "Publishing via store agent...";
@@ -915,5 +936,143 @@
         }, 1200);
       })();
     </script>
+
+<script id="vm-seller-email-guard">
+(function () {
+  function cleanEmailInput(el) {
+    if (!el) return "";
+    const cleaned = String(el.value || "").replace(/s+/g, "").trim().toLowerCase();
+    if (el.value !== cleaned) el.value = cleaned;
+    return cleaned;
+  }
+
+  ["login-email", "reg-email"].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.setAttribute("type", "text");
+    el.setAttribute("inputmode", "email");
+    el.setAttribute("autocapitalize", "none");
+    el.setAttribute("autocomplete", "email");
+    el.addEventListener("input", function () {
+      cleanEmailInput(el);
+    });
+    el.addEventListener("blur", function () {
+      cleanEmailInput(el);
+    });
+  });
+
+  const signupForm = document.getElementById("vm-signup-form");
+  if (signupForm) {
+    signupForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const emailEl = document.getElementById("reg-email");
+      const shopEl = document.getElementById("reg-shop");
+      const waEl = document.getElementById("reg-wa");
+      const passEl = document.getElementById("reg-password");
+      const msgEl = document.getElementById("vm-seller-auth-msg");
+
+      const email = cleanEmailInput(emailEl);
+      const shopName = String(shopEl && shopEl.value || "").trim();
+      const whatsapp = String(waEl && waEl.value || "").trim();
+      const password = String(passEl && passEl.value || "");
+
+      if (!email || !email.includes("@") || !email.includes(".")) {
+        if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = "Please enter a valid email address."; }
+        return;
+      }
+      if (!shopName) {
+        if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = "Please enter a shop name."; }
+        return;
+      }
+      if (password.length < 4) {
+        if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = "Password / PIN must be at least 4 characters."; }
+        return;
+      }
+
+      if (msgEl) { msgEl.style.color = "#94a3b8"; msgEl.textContent = "Creating account..."; }
+      try {
+        const res = await fetch("/api/seller/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Vortex-Silent": "1" },
+          body: JSON.stringify({
+            email: email,
+            shopName: shopName,
+            shop_name: shopName,
+            whatsapp: whatsapp,
+            password: password,
+            pin: password
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = data.error || data.message || "Registration failed (" + res.status + ")."; }
+          return;
+        }
+        const token = data.token || data.sellerToken || "";
+        const seller = data.seller || data.user || { email: email, shopName: shopName };
+        if (token) {
+          localStorage.setItem("vm_seller_token", token);
+          localStorage.setItem("sellerToken", token);
+        }
+        localStorage.setItem("vm_seller_profile", JSON.stringify(seller));
+        if (msgEl) {
+          msgEl.style.color = "#34d399";
+          msgEl.textContent = "Account created & signed in as " + (seller.shopName || shopName || email) + "!";
+        }
+        if (typeof window.loadCabinet === "function") {
+          try { window.loadCabinet(); } catch (_) {}
+        }
+      } catch (err) {
+        if (msgEl) { msgEl.style.color = "#f87171"; msgEl.textContent = "Network error: " + (err && err.message || "check connection"); }
+      }
+    }, true);
+  }
+})();
+</script>
+
+
+<!-- VORTEX_SELLER_OWN_GUARD -->
+<script>
+(function () {
+  function hideAffiliateFields() {
+    document.querySelectorAll("input, textarea, label, div").forEach((el) => {
+      if (el.children && el.children.length > 3) return;
+      const txt = ((el.textContent || "") + " " + (el.placeholder || "") + " " + (el.name || "") + " " + (el.id || "")).toLowerCase();
+      if (txt.includes("affiliate")) {
+        const box = el.closest(".field, .form-group, .input-group, label") || el;
+        if (box && box !== document.body) box.style.display = "none";
+      }
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hideAffiliateFields);
+  } else {
+    hideAffiliateFields();
+  }
+  new MutationObserver(hideAffiliateFields).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
+
+<!-- VORTEX_SELLER_CABINET_READY -->
+<script>
+(function () {
+  function syncSellerForm() {
+    document.querySelectorAll("input, textarea, label, div").forEach((el) => {
+      if (el.children && el.children.length > 3) return;
+      const txt = ((el.textContent || "") + " " + (el.placeholder || "") + " " + (el.name || "") + " " + (el.id || "")).toLowerCase();
+      if (txt.includes("affiliate")) {
+        const box = el.closest(".field, .form-group, .input-group, label") || el;
+        if (box && box !== document.body) box.style.display = "none";
+      }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", syncSellerForm);
+  else syncSellerForm();
+  new MutationObserver(syncSellerForm).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
 </body>
 </html>

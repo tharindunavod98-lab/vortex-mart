@@ -1,26 +1,36 @@
 {
-  "totalHits": 569,
-  "uniqueCount": 5,
+  "totalHits": 4074,
+  "uniqueCount": 12,
   "uniqueHashes": [
-    "99b43d6f92a66c05",
     "12907d4271e3be4f",
     "2008a53b49c7cc2f",
-    "edf53fc0d1921724",
-    "5edb1f2ad8e80c06"
+    "c8e8c76c1ca641a7",
+    "8382c218f36b58cc",
+    "5edb1f2ad8e80c06",
+    "b910d8eabf6afb97",
+    "a78e44febcb9bbb4",
+    "d61408bb68f87027",
+    "f321ed2699000d2b",
+    "df99c133464da6d4",
+    "fae6388411f1f9d3",
+    "1558d3e2c20c2140"
   ],
   "pages": {
-    "/api/catalog": 523,
-    "/owner-stats": 7,
-    "/seller": 9,
-    "/dev-room": 17,
-    "/api/owner/items/vm-mx4obteq-d5vr/affiliate": 1,
-    "/": 3,
-    "/api/deals": 3,
-    "/api/seller/login": 2,
-    "/api/seller/items": 4
+    "/dev-room": 11,
+    "/seller": 72,
+    "/api/catalog": 3888,
+    "/": 46,
+    "/api/deals": 30,
+    "/api/seller/register": 19,
+    "/api/seller/login": 1,
+    "/api/owner/items": 5,
+    "/dev": 1,
+    "/owner": 1
   },
   "byDay": {
-    "2026-12-02": 569
+    "2026-12-02": 4066,
+    "2026-12-03": 6,
+    "2026-12-04": 2
   },
-  "lastVisitAt": "2026-12-02T05:13:49.418Z"
+  "lastVisitAt": "2026-12-04T09:04:53.603Z"
 }
